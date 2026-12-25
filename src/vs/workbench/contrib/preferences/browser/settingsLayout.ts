@@ -421,6 +421,11 @@ export const tocData: ITOCEntry<string> = {
 					settings: ['application.experimental.*']
 				},
 				{
+					id: 'application/ocode',
+					label: localize('ocode', "O Code"),
+					settings: ['ocode.*']
+				},
+				{
 					id: 'application/other',
 					label: localize('other', "Other"),
 					settings: ['application.*'],

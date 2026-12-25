@@ -5,13 +5,13 @@
 	"ipynb.experimental.serialization": "Experimental feature to serialize the Jupyter notebook in a worker thread.",
 	"newUntitledIpynb.title": "New Jupyter Notebook",
 	"newUntitledIpynb.shortTitle": "Jupyter Notebook",
-	"openIpynbInNotebookEditor.title": "Open IPYNB File In Notebook Editor",
+	"openIpynbInNotebookEditor.title": "Open IPYNB File in Notebook Editor",
 	"cleanInvalidImageAttachment.title": "Clean Invalid Image Attachment Reference",
 	"copyCellOutput.title": "Copy Cell Output",
 	"addCellOutputToChat.title": "Add Cell Output to Chat",
 	"openCellOutput.title": "Open Cell Output in Text Editor",
 	"markdownAttachmentRenderer.displayName": {
-		"message": "Markdown-It ipynb Cell Attachment renderer",
+		"message": "Markdown-It IPYNB Cell Attachment Renderer",
 		"comment": [
 			"Markdown-It is a product name and should not be translated"
 		]

@@ -35,7 +35,7 @@ export const minimapWarning = registerColor('minimap.warningHighlight',
 	nls.localize('overviewRuleWarning', 'Minimap marker color for warnings.'));
 
 export const minimapError = registerColor('minimap.errorHighlight',
-	{ dark: new Color(new RGBA(255, 18, 18, 0.7)), light: new Color(new RGBA(255, 18, 18, 0.7)), hcDark: new Color(new RGBA(255, 50, 50, 1)), hcLight: '#B5200D' },
+	{ dark: new Color(new RGBA(255, 18, 18, 0.7)), light: new Color(new RGBA(255, 18, 18, 0.7)), hcDark: new Color(new RGBA(255, 50, 50, 1)), hcLight: '#CC0000' },
 	nls.localize('minimapError', 'Minimap marker color for errors.'));
 
 export const minimapBackground = registerColor('minimap.background',

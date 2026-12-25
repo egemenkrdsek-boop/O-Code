@@ -1,15 +1,16 @@
 name: @@NAME@@
 version: '@@VERSION@@'
-title: Visual Studio Code
-summary: Code editing. Redefined.
+title: O Code
+summary: Zero-Retention Code Editor.
 description: |
-  Visual Studio Code is a new choice of tool that combines the
-  simplicity of a code editor with what developers need for the core
-  edit-build-debug cycle.
-contact: https://github.com/microsoft/vscode
-issues: https://github.com/microsoft/vscode/issues
-source-code: https://github.com/microsoft/vscode
-website: https://code.visualstudio.com/
+  O Code is a fast, extensible, Zero-Retention code editor that combines the
+  simplicity of a modern editor with what developers need for the core
+  edit-build-debug cycle. Extensions are provided by Open VSX with automatic
+  updates.
+contact: https://github.com/egemenkrdsek-boop/O-Code
+issues: https://github.com/egemenkrdsek-boop/O-Code/issues
+source-code: https://github.com/egemenkrdsek-boop/O-Code
+website: https://github.com/egemenkrdsek-boop/O-Code
 
 platforms:
   @@ARCHITECTURE@@:

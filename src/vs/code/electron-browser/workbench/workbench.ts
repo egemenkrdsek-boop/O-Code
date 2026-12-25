@@ -72,8 +72,8 @@ import { getPartsSplashColors, getPartsSplashLayoutMetrics, getPartsSplashPartRa
 		} else if (configuration.autoDetectColorScheme) {
 			if (configuration.colorScheme.dark) {
 				baseTheme = 'vs-dark';
-				shellBackground = '#1E1E1E';
-				shellForeground = '#CCCCCC';
+				shellBackground = '#000000';
+				shellForeground = '#F2F2F2';
 			} else {
 				baseTheme = 'vs';
 				shellBackground = '#FFFFFF';

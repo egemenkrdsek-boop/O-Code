@@ -14,6 +14,30 @@
   "contributes": {
     "themes": [
       {
+        "id": "O Code Dark",
+        "label": "%ocodeDarkThemeLabel%",
+        "uiTheme": "vs-dark",
+        "path": "./themes/ocode-dark.json"
+      },
+      {
+        "id": "O Code Light",
+        "label": "%ocodeLightThemeLabel%",
+        "uiTheme": "vs",
+        "path": "./themes/ocode-light.json"
+      },
+      {
+        "id": "O Code High Contrast",
+        "label": "%ocodeHcDarkThemeLabel%",
+        "uiTheme": "hc-black",
+        "path": "./themes/ocode-hc-dark.json"
+      },
+      {
+        "id": "O Code High Contrast Light",
+        "label": "%ocodeHcLightThemeLabel%",
+        "uiTheme": "hc-light",
+        "path": "./themes/ocode-hc-light.json"
+      },
+      {
         "id": "Light 2026",
         "label": "%light2026ThemeLabel%",
         "uiTheme": "vs",

@@ -31,13 +31,13 @@ export const chartsYellow = registerColor('charts.yellow',
 	nls.localize('chartsYellow', "The yellow color used in chart visualizations."));
 
 export const chartsOrange = registerColor('charts.orange',
-	{ dark: '#D18616', light: '#D18616', hcDark: '#AB5A00', hcLight: '#0F4A85' },
+	{ dark: '#FF8080', light: '#B80000', hcDark: '#FF4D4D', hcLight: '#CC0000' },
 	nls.localize('chartsOrange', "The orange color used in chart visualizations."));
 
 export const chartsGreen = registerColor('charts.green',
-	{ dark: '#89D185', light: '#388A34', hcDark: '#89D185', hcLight: '#374e06' },
+	{ dark: '#D4D4D4', light: '#4A4A4A', hcDark: '#FFFFFF', hcLight: '#000000' },
 	nls.localize('chartsGreen', "The green color used in chart visualizations."));
 
 export const chartsPurple = registerColor('charts.purple',
-	{ dark: '#B180D7', light: '#652D90', hcDark: '#B180D7', hcLight: '#652D90' },
+	{ dark: '#FF4D4D', light: '#CC0000', hcDark: '#FF4D4D', hcLight: '#CC0000' },
 	nls.localize('chartsPurple', "The purple color used in chart visualizations."));

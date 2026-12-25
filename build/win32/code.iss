@@ -8,14 +8,14 @@
 AppId={#AppId}
 AppName={#NameLong}
 AppVerName={#NameVersion}
-AppPublisher=Microsoft Corporation
-AppPublisherURL=https://code.visualstudio.com/
-AppSupportURL=https://code.visualstudio.com/
-AppUpdatesURL=https://code.visualstudio.com/
+AppPublisher=O Code
+AppPublisherURL=https://github.com/egemenkrdsek-boop/O-Code
+AppSupportURL=https://github.com/egemenkrdsek-boop/O-Code/issues
+AppUpdatesURL=https://github.com/egemenkrdsek-boop/O-Code/releases
 DefaultGroupName={#NameLong}
 AllowNoIcons=yes
 OutputDir={#OutputDir}
-OutputBaseFilename=VSCodeSetup
+OutputBaseFilename=OCodeSetup
 Compression=lzma
 SolidCompression=yes
 AppMutex={code:GetAppMutex}
@@ -36,8 +36,8 @@ ArchitecturesInstallIn64BitMode={#ArchitecturesInstallIn64BitMode}
 WizardStyle=modern
 
 // We've seen an uptick on broken installations from updates which were unable
-// to shutdown VS Code. We rely on the fact that the update signals
-// that VS Code is ready to be shutdown, so we're good to use `force` here.
+// to shutdown O Code. We rely on the fact that the update signals
+// that O Code is ready to be shutdown, so we're good to use `force` here.
 CloseApplications=force
 
 #ifdef Sign
@@ -1339,7 +1339,7 @@ begin
   MultiByteToWideChar(65001, 0, Bytes, Length(Bytes), Result, CharCount);
 end;
 
-// Returns the arguments to pass when relaunching after an update. VS Code writes them (UTF-8, already quoted) to the
+// Returns the arguments to pass when relaunching after an update. O Code writes them (UTF-8, already quoted) to the
 // file given by the /relaunchargs parameter so arguments such as --extensions-dir are preserved. See #322663.
 function GetRelaunchArgs(Value: String): String;
 var
@@ -1390,7 +1390,7 @@ begin
 
   #if "user" == InstallTarget
     if not WizardSilent() and IsAdmin() then begin
-      if MsgBox('This User Installer is not meant to be run as an Administrator. If you would like to install VS Code for all users in this system, download the System Installer instead from https://code.visualstudio.com. Are you sure you want to continue?', mbError, MB_OKCANCEL) = IDCANCEL then begin
+      if MsgBox('This User Installer is not meant to be run as an Administrator. If you would like to install O Code for all users in this system, download the System Installer instead from https://github.com/egemenkrdsek-boop/O-Code/releases. Are you sure you want to continue?', mbError, MB_OKCANCEL) = IDCANCEL then begin
         Result := False;
       end;
     end;
@@ -1521,15 +1521,15 @@ begin
   	Result := '';
 end;
 
-// VS Code will create a flag file before the update starts (/update=C:\foo\bar)
-// - if the file exists at this point, the user quit Code before the update finished, so don't start Code after update
-// - otherwise, the user has accepted to apply the update and Code should start
+// O Code will create a flag file before the update starts (/update=C:\foo\bar)
+// - if the file exists at this point, the user quit O Code before the update finished, so don't start O Code after update
+// - otherwise, the user has accepted to apply the update and O Code should start
 function LockFileExists(): Boolean;
 begin
   Result := FileExists(ExpandConstant('{param:update}'))
 end;
 
-// Check if VS Code created a session-end flag file to indicate OS is shutting down
+// Check if O Code created a session-end flag file to indicate OS is shutting down
 // This prevents calling inno_updater.exe during system shutdown
 function SessionEndFileExists(): Boolean;
 begin
@@ -1541,7 +1541,7 @@ begin
   Result := not (IsBackgroundUpdate() and FileExists(Path));
 end;
 
-// Check if VS Code created a cancel file to signal that the update should be aborted
+// Check if O Code created a cancel file to signal that the update should be aborted
 function CancelFileExists(): Boolean;
 begin
   Result := FileExists(ExpandConstant('{param:cancel}'))
@@ -1650,7 +1650,7 @@ end;
 function GetSetupMutex(Value: string): string;
 begin
   // Always create the base setup mutex to prevent multiple installers running.
-  // During background updates, also create a -updating mutex that VS Code checks
+  // During background updates, also create a -updating mutex that O Code checks
   // to avoid launching while an update is in progress.
   if IsBackgroundUpdate() then
     Result := '{#AppMutex}setup,{#AppMutex}-updating'
@@ -1715,8 +1715,8 @@ begin
 end;
 
 // Unblock inno_updater --gc when our context-menu COM surrogate keeps a
-// handle on the orphan commit folder. See https://github.com/microsoft/vscode/issues/294546.
-// No-op when FileExplorerContextMenuCLSID is not defined (e.g. OSS builds).
+// handle on the orphan commit folder.
+// No-op when FileExplorerContextMenuCLSID is not defined.
 procedure KillContextMenuComSurrogate();
 var
   KillErrorCode: Integer;
@@ -1921,7 +1921,7 @@ begin
   until Length(Text)=0;
 end;
 
-function NeedsAddToPath(VSCode: string): boolean;
+function NeedsAddToPath(OCode: string): boolean;
 var
   OrigPath: string;
 begin
@@ -1930,25 +1930,25 @@ begin
     Result := True;
     exit;
   end;
-  Result := Pos(';' + VSCode + ';', ';' + OrigPath + ';') = 0;
+  Result := Pos(';' + OCode + ';', ';' + OrigPath + ';') = 0;
 end;
 
-function AddToPath(VSCode: string): string;
+function AddToPath(OCode: string): string;
 var
   OrigPath: string;
 begin
   RegQueryStringValue({#EnvironmentRootKey}, '{#EnvironmentKey}', 'Path', OrigPath)
 
   if (Length(OrigPath) > 0) and (OrigPath[Length(OrigPath)] = ';') then
-    Result := OrigPath + VSCode
+    Result := OrigPath + OCode
   else
-    Result := OrigPath + ';' + VSCode
+    Result := OrigPath + ';' + OCode
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
   Path: string;
-  VSCodePath: string;
+  OCodePath: string;
   Parts: TArrayOfString;
   NewPath: string;
   i: Integer;
@@ -1968,10 +1968,10 @@ begin
     exit;
   end;
   NewPath := '';
-  VSCodePath := ExpandConstant('{app}\bin')
+  OCodePath := ExpandConstant('{app}\bin')
   Explode(Parts, Path, ';');
   for i:=0 to GetArrayLength(Parts)-1 do begin
-    if CompareText(Parts[i], VSCodePath) <> 0 then begin
+    if CompareText(Parts[i], OCodePath) <> 0 then begin
       NewPath := NewPath + Parts[i];
 
       if i < GetArrayLength(Parts) - 1 then begin
@@ -1986,8 +1986,7 @@ end;
   #expr SaveToFile(AddBackslash(SourcePath) + "code-processed.iss")
 #endif
 
-// https://docs.microsoft.com/en-us/windows-server/administration/windows-commands/icacls
-// https://docs.microsoft.com/en-US/windows/security/identity-protection/access-control/security-identifiers
+// icacls is used to grant AppContainer read permissions to the application directory.
 procedure DisableAppDirInheritance();
 var
   ResultCode: Integer;

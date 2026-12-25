@@ -1,15 +1,19 @@
 {
-	"displayName": "Default Themes",
-	"description": "The default Visual Studio light and dark themes",
+	"displayName": "O Code Themes",
+	"description": "The O Code light, dark, and high contrast themes",
+	"ocodeDarkThemeLabel": "O Code Dark",
+	"ocodeLightThemeLabel": "O Code Light",
+	"ocodeHcDarkThemeLabel": "O Code High Contrast",
+	"ocodeHcLightThemeLabel": "O Code High Contrast Light",
 	"light2026ThemeLabel": "Light 2026",
 	"dark2026ThemeLabel": "Dark 2026",
 	"darkPlusColorThemeLabel": "Dark+",
 	"darkModernThemeLabel": "Dark Modern",
 	"lightPlusColorThemeLabel": "Light+",
 	"lightModernThemeLabel": "Light Modern",
-	"darkColorThemeLabel": "Dark (Visual Studio)",
-	"lightColorThemeLabel": "Light (Visual Studio)",
+	"darkColorThemeLabel": "Dark Classic",
+	"lightColorThemeLabel": "Light Classic",
 	"hcColorThemeLabel": "Dark High Contrast",
 	"lightHcColorThemeLabel": "Light High Contrast",
-	"minimalIconThemeLabel": "Minimal (Visual Studio Code)"
+	"minimalIconThemeLabel": "Minimal"
 }

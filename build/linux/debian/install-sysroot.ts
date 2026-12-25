@@ -71,25 +71,41 @@ function getVSCodeSysrootChecksum(expectedName: string) {
  */
 async function fetchUrl(options: IFetchOptions): Promise<void> {
 	const version = '20260212-405735';
-	const releaseUrl = `https://api.github.com/repos/Microsoft/vscode-linux-build-agent/releases/tags/v${version}`;
 	const downloadOptions = {
-		attempts: 11,
+		attempts: 5,
+		timeout: 300_000,
 		onRetry: (error: Error) => console.log(`Fetching failed: ${error}`)
 	};
-	const releaseContents = await download(releaseUrl, { ...downloadOptions, headers: ghApiHeaders });
-	const asset = JSON.parse(Buffer.from(releaseContents).toString()).assets.find((a: { name: string }) => a.name === options.assetName);
-	if (!asset) {
-		throw new Error(`Could not find asset in release of Microsoft/vscode-linux-build-agent @ ${version}`);
-	}
 
-	console.log(`Found asset ${options.assetName} @ ${asset.url}.`);
-	const assetContents = Buffer.from(await download(asset.url, {
-		...downloadOptions,
-		headers: ghDownloadHeaders,
-		checksumSha256: options.checksumSha256
-	}));
+	// Prefer the direct release download URL to avoid GitHub API rate limits (60 req/hr unauthenticated).
+	const directAssetUrl = `https://github.com/Microsoft/vscode-linux-build-agent/releases/download/v${version}/${encodeURIComponent(options.assetName)}`;
+	let assetContents: Buffer;
+	let assetUrl = directAssetUrl;
+	try {
+		console.log(`Downloading asset ${options.assetName} @ ${directAssetUrl}.`);
+		assetContents = Buffer.from(await download(directAssetUrl, {
+			...downloadOptions,
+			checksumSha256: options.checksumSha256
+		}));
+	} catch (directError) {
+		console.log(`Direct release download failed (${directError instanceof Error ? directError.message : String(directError)}), falling back to GitHub API.`);
+		const releaseUrl = `https://api.github.com/repos/Microsoft/vscode-linux-build-agent/releases/tags/v${version}`;
+		const releaseContents = await download(releaseUrl, { ...downloadOptions, headers: ghApiHeaders });
+		const asset = JSON.parse(Buffer.from(releaseContents).toString()).assets.find((a: { name: string }) => a.name === options.assetName);
+		if (!asset) {
+			throw new Error(`Could not find asset in release of Microsoft/vscode-linux-build-agent @ ${version}`);
+		}
+
+		console.log(`Found asset ${options.assetName} @ ${asset.url}.`);
+		assetUrl = asset.url;
+		assetContents = Buffer.from(await download(asset.url, {
+			...downloadOptions,
+			headers: ghDownloadHeaders,
+			checksumSha256: options.checksumSha256
+		}));
+	}
 	console.log(`Fetched response body buffer: ${assetContents.byteLength} bytes`);
-	console.log(`Verified SHA256 checksums match for ${asset.url}`);
+	console.log(`Verified SHA256 checksums match for ${assetUrl}`);
 	execSync(`tar -xz -C ${options.dest}`, { input: assetContents });
 	console.log('Fetch complete!');
 }

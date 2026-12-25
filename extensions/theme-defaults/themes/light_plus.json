@@ -13,7 +13,7 @@
 				"entity.name.operator.custom-literal" // See https://en.cppreference.com/w/cpp/language/user_literal
 			],
 			"settings": {
-				"foreground": "#795E26"
+				"foreground": "#B80000"
 			}
 		},
 		{
@@ -53,7 +53,7 @@
 				"storage.type.primitive.groovy"
 			],
 			"settings": {
-				"foreground": "#267f99"
+				"foreground": "#000000"
 			}
 		},
 		{
@@ -68,7 +68,7 @@
 				"punctuation.separator.namespace.ruby"
 			],
 			"settings": {
-				"foreground": "#267f99"
+				"foreground": "#000000"
 			}
 		},
 		{
@@ -83,7 +83,7 @@
 				"entity.name.operator"
 			],
 			"settings": {
-				"foreground": "#AF00DB"
+				"foreground": "#CC0000"
 			}
 		},
 		{
@@ -97,7 +97,7 @@
 
 			],
 			"settings": {
-				"foreground": "#001080"
+				"foreground": "#000000"
 			}
 		},
 		{
@@ -107,7 +107,7 @@
 				"variable.other.enummember"
 			],
 			"settings": {
-				"foreground": "#0070C1",
+				"foreground": "#CC0000",
 			}
 		},
 		{
@@ -116,7 +116,7 @@
 				"meta.object-literal.key"
 			],
 			"settings": {
-				"foreground": "#001080"
+				"foreground": "#000000"
 			}
 		},
 		{
@@ -131,7 +131,7 @@
 				"support.constant.color"
 			],
 			"settings": {
-				"foreground": "#0451a5"
+				"foreground": "#595959"
 			}
 		},
 		{
@@ -146,7 +146,7 @@
 				"support.other.parenthesis.regexp"
 			],
 			"settings": {
-				"foreground": "#d16969"
+				"foreground": "#CC0000"
 			}
 		},
 		{
@@ -157,7 +157,7 @@
 				"constant.character.set.regexp"
 			],
 			"settings": {
-				"foreground": "#811f3f"
+				"foreground": "#990000"
 			}
 		},
 		{
@@ -172,7 +172,7 @@
 				"keyword.control.anchor.regexp"
 			],
 			"settings": {
-				"foreground": "#EE0000"
+				"foreground": "#CC0000"
 			}
 		},
 		{
@@ -181,13 +181,13 @@
 				"constant.other.option"
 			],
 			"settings": {
-				"foreground": "#0000ff"
+				"foreground": "#CC0000"
 			}
 		},
 		{
 			"scope": "constant.character.escape",
 			"settings": {
-				"foreground": "#EE0000"
+				"foreground": "#CC0000"
 			}
 		},
 		{
@@ -199,9 +199,9 @@
 	],
 	"semanticHighlighting": true,
 	"semanticTokenColors": {
-		"newOperator": "#AF00DB",
-		"stringLiteral": "#a31515",
-		"customLiteral": "#795E26",
-		"numberLiteral": "#098658",
+		"newOperator": "#CC0000",
+		"stringLiteral": "#4A4A4A",
+		"customLiteral": "#B80000",
+		"numberLiteral": "#B80000",
 	}
 }

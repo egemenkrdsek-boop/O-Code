@@ -1,0 +1,623 @@
+name: Build Installers
+
+on:
+  workflow_dispatch:
+    inputs:
+      create_release:
+        description: Create or update a GitHub Release with all platform installers
+        required: false
+        type: boolean
+        default: true
+      release_tag:
+        description: GitHub Release tag to create or update (for example v1.152.0)
+        required: false
+        type: string
+        default: 'v1.152.0'
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-installers-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  NODE_OPTIONS: '--max-old-space-size=8192'
+  ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+  PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+
+jobs:
+  build-windows:
+    name: Windows Installers (x64)
+    runs-on: windows-latest
+    timeout-minutes: 180
+    env:
+      VSCODE_ARCH: x64
+      NPM_ARCH: x64
+      npm_config_arch: x64
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            build/pnpm-lock.yaml
+
+      - name: Resolve version
+        id: meta
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = (Get-Content -Raw package.json | ConvertFrom-Json).version
+          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          Write-Host "O Code version: $version"
+
+      - name: Configure Windows SDK tools (signtool, makeappx)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $sdkRoot = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\bin'
+          if (-not (Test-Path -LiteralPath $sdkRoot)) {
+            throw "Windows SDK bin directory not found: $sdkRoot"
+          }
+          $sdk = Get-ChildItem -LiteralPath $sdkRoot -Directory |
+            Where-Object {
+              (Test-Path -LiteralPath (Join-Path $_.FullName 'x64\signtool.exe') -PathType Leaf) -and
+              (Test-Path -LiteralPath (Join-Path $_.FullName 'x64\makeappx.exe') -PathType Leaf)
+            } |
+            Sort-Object Name -Descending |
+            Select-Object -First 1
+          if (-not $sdk) {
+            throw "Could not find x64 signtool.exe and makeappx.exe under $sdkRoot"
+          }
+          $sdkX64 = Join-Path $sdk.FullName 'x64'
+          Write-Host "Using Windows SDK bin: $sdkX64"
+          $sdkX64 | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          "WIN_SDK_BIN=$sdkX64" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          $env:PATH = "$sdkX64;$env:PATH"
+
+      - name: Validate Windows packaging metadata
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $product = Get-Content -Raw product.json | ConvertFrom-Json
+          if ($product.quality -in @('stable', 'insider')) {
+            $contextMenu = $null
+            if ($product.PSObject.Properties.Name -contains 'win32ContextMenu') {
+              $contextMenu = $product.win32ContextMenu.x64
+            }
+            if (-not $contextMenu -or [string]::IsNullOrWhiteSpace($contextMenu.clsid)) {
+              throw "product.json must define win32ContextMenu.x64.clsid for quality '$($product.quality)': build/gulpfile.vscode.ts requires it when packaging the Windows AppX manifest."
+            }
+          }
+          if (-not (Test-Path -LiteralPath 'resources/win32/appx/AppxManifest.xml' -PathType Leaf)) {
+            throw 'Missing resources/win32/appx/AppxManifest.xml required for Windows stable packaging.'
+          }
+          if (-not (Test-Path -LiteralPath 'build/checksums/explorer-dll.txt' -PathType Leaf)) {
+            throw 'Missing build/checksums/explorer-dll.txt required to verify the Windows Explorer context menu DLL.'
+          }
+          if (-not (Test-Path -LiteralPath 'build/win32/inno_updater.exe' -PathType Leaf)) {
+            throw 'Missing build/win32/inno_updater.exe required for Inno Setup packaging.'
+          }
+
+      - name: Install Electron headers
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          pnpm run preinstall
+          if ($LASTEXITCODE -ne 0) {
+            throw "Installing Electron headers failed with exit code $LASTEXITCODE"
+          }
+
+      - name: Install dependencies
+        shell: pwsh
+        env:
+          npm_config_arch: x64
+        run: |
+          $ErrorActionPreference = 'Stop'
+          for ($attempt = 1; $attempt -le 3; $attempt++) {
+            pnpm install --frozen-lockfile
+            if ($LASTEXITCODE -eq 0) {
+              break
+            }
+            if ($attempt -eq 3) {
+              throw "pnpm install failed after 3 attempts (exit code $LASTEXITCODE)"
+            }
+            Write-Host "pnpm install failed attempt $attempt, retrying..."
+            Start-Sleep -Seconds 5
+          }
+
+      - name: Download built-in extensions
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          node build/lib/builtInExtensions.ts
+          if ($LASTEXITCODE -ne 0) {
+            throw "Downloading built-in extensions failed with exit code $LASTEXITCODE"
+          }
+
+      - name: Download Windows 11 Explorer context menu DLL
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $product = Get-Content -Raw product.json | ConvertFrom-Json
+          if ($product.quality -notin @('stable', 'insider')) {
+            exit 0
+          }
+          $dllName = if ($product.quality -eq 'insider') { 'code_insider_explorer_command_x64.dll' } else { 'code_explorer_command_x64.dll' }
+          $expectedHash = $null
+          foreach ($line in Get-Content -LiteralPath 'build/checksums/explorer-dll.txt') {
+            $parts = $line.Trim() -split '\s+'
+            if ($parts.Length -ge 2 -and $parts[1] -eq $dllName) {
+              $expectedHash = $parts[0].ToLowerInvariant()
+              break
+            }
+          }
+          if (-not $expectedHash) {
+            throw "Could not find expected SHA-256 for $dllName in build/checksums/explorer-dll.txt"
+          }
+          $dllPath = Join-Path '.build\win32\appx' $dllName
+          $downloaded = $false
+          for ($attempt = 1; $attempt -le 3; $attempt++) {
+            Write-Host "Downloading $dllName (attempt $attempt/3)..."
+            node build/win32/explorer-dll-fetcher.ts .build/win32/appx
+            if ($LASTEXITCODE -eq 0 -and (Test-Path -LiteralPath $dllPath -PathType Leaf)) {
+              $actualHash = (Get-FileHash -LiteralPath $dllPath -Algorithm SHA256).Hash.ToLowerInvariant()
+              if ($actualHash -eq $expectedHash) {
+                $downloaded = $true
+                break
+              }
+              Write-Host "Checksum mismatch for $dllName (expected $expectedHash, got $actualHash); retrying..."
+            }
+            if (Test-Path -LiteralPath $dllPath) {
+              Remove-Item -LiteralPath $dllPath -Force -ErrorAction SilentlyContinue
+            }
+            Start-Sleep -Seconds 5
+          }
+          if (-not $downloaded) {
+            throw "Failed to download and verify $dllName after 3 attempts."
+          }
+          Write-Host "Verified $dllName ($expectedHash)"
+
+      - name: Build Windows client
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          pnpm run gulp vscode-win32-x64-min
+          if ($LASTEXITCODE -ne 0) {
+            throw "Building Windows client failed with exit code $LASTEXITCODE"
+          }
+
+      - name: Pack Windows 11 AppX context menu package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $product = Get-Content -Raw product.json | ConvertFrom-Json
+          if ($product.quality -notin @('stable', 'insider')) {
+            exit 0
+          }
+          $appxName = if ($product.quality -eq 'insider') { 'code_insider' } else { 'code' }
+          $clientDir = Join-Path (Split-Path -Parent $env:GITHUB_WORKSPACE) 'VSCode-win32-x64'
+          $manifestDir = Join-Path $clientDir 'appx\manifest'
+          if (-not (Test-Path -LiteralPath $manifestDir -PathType Container)) {
+            throw "AppX manifest directory not found: $manifestDir"
+          }
+          $dllPath = Join-Path $clientDir "appx\${appxName}_explorer_command_x64.dll"
+          if (-not (Test-Path -LiteralPath $dllPath -PathType Leaf)) {
+            throw "AppX context menu DLL not found: $dllPath"
+          }
+          $makeappx = if ($env:WIN_SDK_BIN) { Join-Path $env:WIN_SDK_BIN 'makeappx.exe' } else { 'makeappx.exe' }
+          $appxPath = Join-Path $clientDir "appx\${appxName}_x64.appx"
+          & $makeappx pack /d $manifestDir /p $appxPath /nv
+          if ($LASTEXITCODE -ne 0) {
+            throw "makeappx failed with exit code $LASTEXITCODE"
+          }
+          if (-not (Test-Path -LiteralPath $appxPath -PathType Leaf) -or (Get-Item -LiteralPath $appxPath).Length -le 0) {
+            throw "makeappx did not produce a non-empty AppX package: $appxPath"
+          }
+          Remove-Item -LiteralPath $manifestDir -Recurse -Force
+          Write-Host "Packed AppX context menu package: $appxPath"
+
+      - name: Prepare Inno Setup updater
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          pnpm run gulp vscode-win32-x64-inno-updater
+          if ($LASTEXITCODE -ne 0) {
+            throw "Preparing Inno Setup updater failed with exit code $LASTEXITCODE"
+          }
+
+      - name: Build per-user Inno Setup installer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          pnpm run gulp vscode-win32-x64-user-setup
+          if ($LASTEXITCODE -ne 0) {
+            throw "Building per-user Inno Setup installer failed with exit code $LASTEXITCODE"
+          }
+
+      - name: Build system Inno Setup installer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          pnpm run gulp vscode-win32-x64-system-setup
+          if ($LASTEXITCODE -ne 0) {
+            throw "Building system Inno Setup installer failed with exit code $LASTEXITCODE"
+          }
+
+      - name: Package portable ZIP and collect Inno Setup installers
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $clientDir = Join-Path (Split-Path -Parent $env:GITHUB_WORKSPACE) 'VSCode-win32-x64'
+          $version = '${{ steps.meta.outputs.version }}'
+          pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/build-installers/package-win32-portable.ps1 `
+            -SourceDir $clientDir `
+            -Version $version `
+            -Arch x64 `
+            -OutputDir 'dist/installers/windows-x64' `
+            -RepoRoot $env:GITHUB_WORKSPACE
+          if ($LASTEXITCODE -ne 0) {
+            throw "package-win32-portable.ps1 failed with exit code $LASTEXITCODE"
+          }
+
+      - name: Verify artifacts and generate SHA-256 checksums
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $outDir = (Resolve-Path -LiteralPath 'dist/installers/windows-x64').Path
+          $version = '${{ steps.meta.outputs.version }}'
+          $expected = @(
+            "O-Code-win32-x64-$version.zip",
+            "OCodeUserSetup-x64-$version.exe",
+            "OCodeSetup-x64-$version.exe"
+          )
+          foreach ($name in $expected) {
+            $path = Join-Path $outDir $name
+            if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
+              throw "Expected Windows installer artifact is missing: $path"
+            }
+            if ((Get-Item -LiteralPath $path).Length -le 0) {
+              throw "Expected Windows installer artifact is empty: $path"
+            }
+          }
+          $lines = Get-ChildItem -LiteralPath $outDir -File |
+            Where-Object { $_.Name -ne 'SHA256SUMS.txt' } |
+            Sort-Object Name |
+            ForEach-Object { "$((Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant())  $($_.Name)" }
+          Set-Content -LiteralPath (Join-Path $outDir 'SHA256SUMS.txt') -Value $lines -Encoding ascii
+          Get-Content -LiteralPath (Join-Path $outDir 'SHA256SUMS.txt') | ForEach-Object { Write-Host $_ }
+
+      - name: Upload Windows installers
+        uses: actions/upload-artifact@v4
+        with:
+          name: ocode-installers-windows-x64
+          path: dist/installers/windows-x64/*
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+
+  build-linux:
+    name: Linux Installers (x64)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      VSCODE_ARCH: x64
+      DISPLAY: ':10'
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            build/pnpm-lock.yaml
+
+      - name: Install Linux build dependencies
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if sudo apt-get update; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "apt-get update failed after 3 attempts" >&2
+              exit 1
+            fi
+            sleep 10
+          done
+          sudo apt-get install -y --no-install-recommends \
+            build-essential \
+            binutils \
+            pkg-config \
+            xz-utils \
+            libx11-dev \
+            libx11-xcb-dev \
+            libxkbfile-dev \
+            libsecret-1-dev \
+            libkrb5-dev \
+            rpm \
+            fakeroot \
+            dpkg-dev \
+            desktop-file-utils \
+            libfuse2t64 \
+            xvfb \
+            libgtk-3-0t64 \
+            libgbm1 \
+            libnss3 \
+            libasound2t64 \
+            libatk1.0-0t64 \
+            libatk-bridge2.0-0t64 \
+            libatspi2.0-0t64 \
+            libcups2t64 \
+            libdrm2 \
+            libxkbcommon0 \
+            libxcomposite1 \
+            libxdamage1 \
+            libxfixes3 \
+            libxrandr2 \
+            libpango-1.0-0 \
+            libcairo2 \
+            libxcursor1 \
+            libxi6 \
+            libxtst6 \
+            bubblewrap \
+            socat \
+            squashfs-tools \
+            zsync \
+            file
+
+      - name: Setup system services (Xvfb and Chromium user namespaces)
+        run: |
+          set -euo pipefail
+          # Allow unprivileged user namespaces for Chromium's namespace sandbox.
+          # Ubuntu 24.04 restricts this by default via AppArmor.
+          if [ -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
+          sudo cp build/azure-pipelines/linux/xvfb.init /etc/init.d/xvfb
+          sudo chmod +x /etc/init.d/xvfb
+          sudo update-rc.d xvfb defaults
+          sudo service xvfb start
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            if [ -S /tmp/.X11-unix/X10 ]; then
+              break
+            fi
+            sleep 1
+          done
+          if [ ! -S /tmp/.X11-unix/X10 ]; then
+            echo "Xvfb failed to start on :10" >&2
+            exit 1
+          fi
+
+      - name: Resolve version
+        id: meta
+        run: |
+          set -euo pipefail
+          version="$(node -p "require('./package.json').version")"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "O Code version: ${version}"
+
+      - name: Install Electron headers
+        run: pnpm run preinstall
+
+      - name: Install dependencies
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if pnpm install --frozen-lockfile; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "pnpm install failed after 3 attempts" >&2
+              exit 1
+            fi
+            sleep 10
+          done
+
+      - name: Download built-in extensions
+        run: node build/lib/builtInExtensions.ts
+
+      - name: Build Linux client (x64)
+        run: pnpm run gulp vscode-linux-x64-min
+
+      - name: Prepare deb package
+        run: pnpm run gulp vscode-linux-x64-prepare-deb
+
+      - name: Build deb package
+        run: pnpm run gulp vscode-linux-x64-build-deb
+
+      - name: Prepare rpm package
+        run: pnpm run gulp vscode-linux-x64-prepare-rpm
+
+      - name: Build rpm package
+        run: pnpm run gulp vscode-linux-x64-build-rpm
+
+      - name: Build AppImage and portable tarball
+        run: |
+          set -euo pipefail
+          bash scripts/build-installers/build-linux-appimage.sh \
+            "$GITHUB_WORKSPACE/../VSCode-linux-x64" \
+            "${{ steps.meta.outputs.version }}" \
+            x64 \
+            "dist/installers/linux-x64"
+
+      - name: Collect deb and rpm packages
+        run: |
+          set -euo pipefail
+          mkdir -p dist/installers/linux-x64
+          cp .build/linux/deb/amd64/deb/*.deb dist/installers/linux-x64/
+          cp .build/linux/rpm/x86_64/*.rpm dist/installers/linux-x64/
+          ls -lh dist/installers/linux-x64
+
+      - name: Verify artifacts and generate SHA-256 checksums
+        run: |
+          set -euo pipefail
+          version='${{ steps.meta.outputs.version }}'
+          cd dist/installers/linux-x64
+          test -s "O-Code-${version}-x64.AppImage"
+          test -s "o-code-linux-x64-${version}.tar.gz"
+          compgen -G '*.deb' >/dev/null
+          compgen -G '*.rpm' >/dev/null
+          rm -f SHA256SUMS.txt
+          for file in *; do
+            if [ ! -f "$file" ]; then continue; fi
+            if [ "$file" = "SHA256SUMS.txt" ]; then continue; fi
+            sha256sum "$file"
+          done > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Upload Linux installers
+        uses: actions/upload-artifact@v4
+        with:
+          name: ocode-installers-linux-x64
+          path: dist/installers/linux-x64/*
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: [build-windows, build-linux]
+    if: ${{ always() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.build-windows.result == 'success' && needs.build-linux.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      RELEASE_TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.release_tag || 'v1.152.0' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Resolve version
+        id: meta
+        run: |
+          set -euo pipefail
+          version="$(node -p "require('./package.json').version")"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "O Code version: ${version}"
+
+      - name: Download installer artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          pattern: ocode-installers-*
+
+      - name: Verify required installer artifacts
+        run: |
+          set -euo pipefail
+          version='${{ steps.meta.outputs.version }}'
+          required_files=(
+            "artifacts/ocode-installers-windows-x64/O-Code-win32-x64-${version}.zip"
+            "artifacts/ocode-installers-windows-x64/OCodeUserSetup-x64-${version}.exe"
+            "artifacts/ocode-installers-windows-x64/OCodeSetup-x64-${version}.exe"
+            "artifacts/ocode-installers-linux-x64/O-Code-${version}-x64.AppImage"
+            "artifacts/ocode-installers-linux-x64/o-code-linux-x64-${version}.tar.gz"
+          )
+          for file in "${required_files[@]}"; do
+            if [ ! -s "$file" ]; then
+              echo "error: required installer artifact is missing or empty: $file" >&2
+              exit 1
+            fi
+          done
+          compgen -G 'artifacts/ocode-installers-linux-x64/*.deb' >/dev/null || { echo "error: missing Linux .deb package artifact" >&2; exit 1; }
+          compgen -G 'artifacts/ocode-installers-linux-x64/*.rpm' >/dev/null || { echo "error: missing Linux .rpm package artifact" >&2; exit 1; }
+          echo "All required installer artifacts are present."
+
+      - name: Assemble release assets, unified SHA-256 checksums, and release notes
+        run: |
+          set -euo pipefail
+          rm -rf release-assets
+          mkdir -p release-assets
+          find artifacts -type f ! -name 'SHA256SUMS.txt' -exec cp -t release-assets {} +
+          (
+            cd release-assets
+            : > SHA256SUMS.txt
+            for file in *; do
+              if [ ! -f "$file" ]; then continue; fi
+              if [ "$file" = "SHA256SUMS.txt" ]; then continue; fi
+              sha256sum "$file" >> SHA256SUMS.txt
+            done
+            sort -k2 -o SHA256SUMS.txt SHA256SUMS.txt
+          )
+          cat release-assets/SHA256SUMS.txt
+
+          version='${{ steps.meta.outputs.version }}'
+          {
+            echo "## O Code ${version}"
+            echo
+            echo "Native installers for Windows and Linux, built from commit \`${GITHUB_SHA}\`."
+            echo
+            echo "### Installers"
+            echo
+            echo '| Platform | Assets |'
+            echo '| --- | --- |'
+            echo "| Windows (x64) | Inno Setup installers (\`OCodeUserSetup-x64-${version}.exe\`, \`OCodeSetup-x64-${version}.exe\`) and portable ZIP (\`O-Code-win32-x64-${version}.zip\`) |"
+            echo "| Linux (x64) | AppImage (\`O-Code-${version}-x64.AppImage\`), tarball (\`o-code-linux-x64-${version}.tar.gz\`), .deb, and .rpm packages |"
+            echo
+            echo "### Files"
+            echo
+            for file in release-assets/*; do
+              name="$(basename "$file")"
+              if [ "$name" = "SHA256SUMS.txt" ]; then continue; fi
+              echo "- \`${name}\`"
+            done
+            echo
+            echo "### SHA-256 Checksums"
+            echo
+            echo '```'
+            cat release-assets/SHA256SUMS.txt
+            echo '```'
+            echo
+            echo "> These installers are unsigned. Windows SmartScreen may show warnings until code signing certificates are configured in the release workflow."
+          } > release-notes.md
+          cat release-notes.md
+
+      - name: Upload unified installer artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ocode-installers-all
+          path: release-assets/*
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+
+      - name: Create or update GitHub Release
+        if: ${{ github.event_name == 'push' || inputs.create_release == true }}
+        run: |
+          set -euo pipefail
+          tag="$RELEASE_TAG"
+          if [ -z "$tag" ]; then
+            echo "error: RELEASE_TAG is empty" >&2
+            exit 1
+          fi
+          version='${{ steps.meta.outputs.version }}'
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" release-assets/* --clobber
+            gh release edit "$tag" --title "O Code ${version}" --notes-file release-notes.md
+          else
+            gh release create "$tag" release-assets/* \
+              --title "O Code ${version}" \
+              --notes-file release-notes.md \
+              --target "$GITHUB_SHA"
+          fi

@@ -3,6 +3,9 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
+// eslint-disable-next-line local/code-import-patterns -- ocodeTitleCase is pure, zero-dependency, and bundled into nls.ts everywhere
+import { toOCodeTitleCase } from './base/common/ocodeTitleCase.js';
+
 export function getNLSMessages(): string[] {
 	return globalThis._VSCODE_NLS_MESSAGES;
 }
@@ -27,11 +30,12 @@ export interface ILocalizedString {
 
 function _format(message: string, args: (string | number | boolean | undefined | null)[]): string {
 	let result: string;
+	const template = isPseudo ? message : toOCodeTitleCase(message);
 
 	if (args.length === 0) {
-		result = message;
+		result = template;
 	} else {
-		result = message.replace(/\{(\d+)\}/g, (match, rest) => {
+		result = template.replace(/\{(\d+)\}/g, (match, rest) => {
 			const index = parseInt(rest, 10);
 			const arg = args[index];
 			let result = match;

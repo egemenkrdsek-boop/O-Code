@@ -143,7 +143,7 @@ suite('OnboardingVariationA', () => {
 		await f.click('Continue with Microsoft');
 		assert.deepStrictEqual({ commands: f.executeCommand.getCalls().map(call => call.args), ...f.signInStep() }, {
 			commands: [['workbench.action.chat.triggerSetup', undefined, { disableChatViewReveal: true, setupStrategy: ChatSetupStrategy.SetupWithMicrosoftProvider, returnResult: true, returnCopilotServices: true }]],
-			step: 'Step 1 of 2: Sign In', title: 'Welcome to VS Code', subtitle: 'Sign in to use GitHub Copilot.',
+			step: 'Step 1 of 2: Sign In', title: 'Welcome to O Code', subtitle: 'Sign in to use GitHub Copilot.',
 			row: ['[status] Waiting for Microsoft sign-in to complete..., focused'], rowName: undefined, back: false,
 		});
 		await pending.complete({ success: undefined, dialogSkipped: false });
@@ -160,7 +160,7 @@ suite('OnboardingVariationA', () => {
 		await timeout(0);
 		assert.deepStrictEqual({ choice, waiting, then: f.signInStep().step, secondStart: f.executeCommand.getCalls().map(call => call.args)[1], logged: f.logged }, {
 			choice: {
-				step: 'Step 1 of 2: Sign In', title: 'Welcome to VS Code', subtitle: 'Your Microsoft account can use more than one Copilot service.',
+				step: 'Step 1 of 2: Sign In', title: 'Welcome to O Code', subtitle: 'Your Microsoft account can use more than one Copilot service.',
 				row: ['GitHub Copilot, emphasized, focused', 'Microsoft 365 Copilot'], rowName: '[group] Your Microsoft account can use more than one Copilot service.', back: true,
 				marks: ['github', 'microsoft'],
 			},
@@ -185,7 +185,7 @@ suite('OnboardingVariationA', () => {
 			pressEscape();
 			assert.deepStrictEqual({ after, closedByEscapeAtTheSignInButtons: !!f.container.querySelector('.onboarding-a-overlay.exiting') }, {
 				after: {
-					step: 'Step 1 of 2: Sign In', title: 'Welcome to VS Code', subtitle: 'Sign in to use GitHub Copilot.', row: signInButtons, rowName: undefined, back: false,
+					step: 'Step 1 of 2: Sign In', title: 'Welcome to O Code', subtitle: 'Sign in to use GitHub Copilot.', row: signInButtons, rowName: undefined, back: false,
 					open: true, setupCalls: 1, logged: ['action signIn microsoft', 'action cancelCopilotServiceChoice'],
 				},
 				closedByEscapeAtTheSignInButtons: true,
@@ -210,7 +210,7 @@ suite('OnboardingVariationA', () => {
 				await f.click('GitHub Copilot');
 			}
 			assert.deepStrictEqual({ ...f.signInStep(), setupCalls: f.executeCommand.callCount, notifications: f.notifications }, {
-				step: 'Step 1 of 2: Sign In', title: 'Welcome to VS Code', subtitle: 'Sign in to use GitHub Copilot.', row: signInButtons, rowName: undefined, back: false,
+				step: 'Step 1 of 2: Sign In', title: 'Welcome to O Code', subtitle: 'Sign in to use GitHub Copilot.', row: signInButtons, rowName: undefined, back: false,
 				setupCalls: failingStart, notifications: [],
 			});
 		});

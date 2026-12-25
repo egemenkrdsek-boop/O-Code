@@ -412,7 +412,7 @@ function packageTask(platform: string, arch: string, sourceFolderName: string, d
 					.pipe(replace('@@COMMIT@@', String(commit)))
 					.pipe(replace('@@APPNAME@@', product.applicationName))
 					.pipe(replace('@@VERSIONFOLDER@@', versionedResourcesFolder))
-					.pipe(replace('@@SERVERDATAFOLDER@@', product.serverDataFolderName || '.vscode-remote'))
+					.pipe(replace('@@SERVERDATAFOLDER@@', product.serverDataFolderName || '.o-code-server'))
 					.pipe(replace('@@QUALITY@@', quality!))
 					.pipe(rename(function (f) { f.basename = product.applicationName; f.extname = ''; })));
 			} else {
@@ -426,7 +426,7 @@ function packageTask(platform: string, arch: string, sourceFolderName: string, d
 					.pipe(replace('@@VERSION@@', version))
 					.pipe(replace('@@COMMIT@@', String(commit)))
 					.pipe(replace('@@APPNAME@@', product.applicationName))
-					.pipe(replace('@@SERVERDATAFOLDER@@', product.serverDataFolderName || '.vscode-remote'))
+					.pipe(replace('@@SERVERDATAFOLDER@@', product.serverDataFolderName || '.o-code-server'))
 					.pipe(replace('@@QUALITY@@', String(quality)))
 					.pipe(rename(function (f) { f.basename = product.applicationName; f.extname = ''; })));
 			}
@@ -443,7 +443,7 @@ function packageTask(platform: string, arch: string, sourceFolderName: string, d
 						quality: String(quality),
 						applicationName: product.applicationName,
 						dataFolderName: product.dataFolderName,
-						serverDataFolderName: product.serverDataFolderName || '.vscode-remote',
+						serverDataFolderName: product.serverDataFolderName || '.o-code-server',
 					}));
 					this.emit('data', file);
 				}))
@@ -453,7 +453,18 @@ function packageTask(platform: string, arch: string, sourceFolderName: string, d
 				.pipe(rename(f => f.dirname = `policies/${f.dirname}`)));
 
 			if (quality === 'stable' || quality === 'insider') {
-				result = merge(result, gulp.src('.build/win32/appx/**', { base: '.build/win32' }));
+				const contextMenuDllName = `${quality === 'stable' ? 'code' : 'code_insider'}_explorer_command_${arch}.dll`;
+				const contextMenuDllPath = path.join(root, '.build', 'win32', 'appx', contextMenuDllName);
+				if (!fs.existsSync(contextMenuDllPath)) {
+					throw new Error(`Missing Windows Explorer context menu DLL '${contextMenuDllPath}'. Run 'node build/win32/explorer-dll-fetcher.ts .build/win32/appx' before packaging.`);
+				}
+
+				const contextMenuClsid = (product as { win32ContextMenu?: Record<string, { clsid: string }> }).win32ContextMenu?.[arch]?.clsid;
+				if (!contextMenuClsid) {
+					throw new Error(`product.json is missing win32ContextMenu.${arch}.clsid required for Windows Explorer context menu packaging.`);
+				}
+
+				result = merge(result, gulp.src('.build/win32/appx/**', { base: '.build/win32', allowEmpty: true }));
 				const rawVersion = version.replace(/-\w+$/, '').split('.');
 				const appxVersion = `${rawVersion[0]}.0.${rawVersion[1]}.${rawVersion[2]}`;
 				result = merge(result, gulp.src('resources/win32/appx/AppxManifest.xml', { base: '.' })
@@ -464,8 +475,8 @@ function packageTask(platform: string, arch: string, sourceFolderName: string, d
 					.pipe(replace('@@ApplicationIdShort@@', product.win32RegValueName))
 					.pipe(replace('@@ApplicationExe@@', product.nameShort + '.exe'))
 					.pipe(replace('@@FileExplorerContextMenuID@@', quality === 'stable' ? 'OpenWithCode' : 'OpenWithCodeInsiders'))
-					.pipe(replace('@@FileExplorerContextMenuCLSID@@', (product as { win32ContextMenu?: Record<string, { clsid: string }> }).win32ContextMenu![arch].clsid))
-					.pipe(replace('@@FileExplorerContextMenuDLL@@', `${quality === 'stable' ? 'code' : 'code_insider'}_explorer_command_${arch}.dll`))
+					.pipe(replace('@@FileExplorerContextMenuCLSID@@', contextMenuClsid))
+					.pipe(replace('@@FileExplorerContextMenuDLL@@', contextMenuDllName))
 					.pipe(rename(f => f.dirname = `appx/manifest`)));
 			}
 		} else if (platform === 'linux') {
@@ -544,11 +555,11 @@ function patchWin32DependenciesTask(destinationFolderName: string) {
 			await rcedit(fullPath, {
 				'file-version': baseVersion,
 				'version-string': {
-					'CompanyName': 'Microsoft Corporation',
+					'CompanyName': 'O Code',
 					'FileDescription': product.nameLong,
 					'FileVersion': packageJson.version,
 					'InternalName': basename,
-					'LegalCopyright': 'Copyright (C) 2026 Microsoft. All rights reserved',
+					'LegalCopyright': 'Copyright (C) 2026 O Code',
 					'OriginalFilename': basename,
 					'ProductName': product.nameLong,
 					'ProductVersion': packageJson.version,

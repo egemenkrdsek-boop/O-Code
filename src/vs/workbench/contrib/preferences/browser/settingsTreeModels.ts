@@ -7,6 +7,7 @@ import * as arrays from '../../../../base/common/arrays.js';
 import { Emitter } from '../../../../base/common/event.js';
 import { IJSONSchema } from '../../../../base/common/jsonSchema.js';
 import { Disposable, IDisposable } from '../../../../base/common/lifecycle.js';
+import { toOCodeTitleCase } from '../../../../base/common/ocodeTitleCase.js';
 import { escapeRegExpCharacters, isFalsyOrWhitespace } from '../../../../base/common/strings.js';
 import { isUndefinedOrNull } from '../../../../base/common/types.js';
 import { URI } from '../../../../base/common/uri.js';
@@ -866,15 +867,19 @@ export function settingKeyToDisplayFormat(key: string, groupId: string = '', isL
 
 	groupId = groupId.replace(/\//g, '.');
 	category = trimCategoryForGroup(category, groupId);
-	category = wordifyKey(category);
+	category = toOCodeSettingDisplayTitle(wordifyKey(category));
 
 	if (isLanguageTagSetting) {
 		key = getLanguageTagSettingPlainKey(key);
 		key = '$(bracket) ' + key;
 	}
 
-	const label = displayLabel ?? wordifyKey(key);
+	const label = displayLabel ?? toOCodeSettingDisplayTitle(wordifyKey(key));
 	return { category, label };
+}
+
+function toOCodeSettingDisplayTitle(text: string): string {
+	return toOCodeTitleCase(text).replace(/(^|\u203A\s*)Ocode\b/g, '$1O Code');
 }
 
 /**

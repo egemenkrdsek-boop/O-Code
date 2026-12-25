@@ -1,5 +1,5 @@
 {
-	"displayName": "Node Debug Auto-attach",
+	"displayName": "Node Debug Auto-Attach",
 	"description": "Helper for auto-attach feature when node-debug extensions are not active.",
 	"toggle.auto.attach": "Toggle Auto Attach"
 }

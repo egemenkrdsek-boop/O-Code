@@ -23,11 +23,11 @@ export const sashHoverBorder = registerColor('sash.hoverBorder',
 // ----- badge
 
 export const badgeBackground = registerColor('badge.background',
-	{ dark: '#4D4D4D', light: '#C4C4C4', hcDark: Color.black, hcLight: '#0F4A85' },
+	{ dark: '#FF0000', light: '#D90000', hcDark: Color.black, hcLight: '#CC0000' },
 	nls.localize('badgeBackground', "Badge background color. Badges are small information labels, e.g. for search results count."));
 
 export const badgeForeground = registerColor('badge.foreground',
-	{ dark: Color.white, light: '#333', hcDark: Color.white, hcLight: Color.white },
+	{ dark: Color.white, light: Color.white, hcDark: Color.white, hcLight: Color.white },
 	nls.localize('badgeForeground', "Badge foreground color. Badges are small information labels, e.g. for search results count."));
 
 export const activityWarningBadgeForeground = registerColor('activityWarningBadge.foreground',
@@ -35,15 +35,15 @@ export const activityWarningBadgeForeground = registerColor('activityWarningBadg
 	nls.localize('activityWarningBadge.foreground', 'Foreground color of the warning activity badge'));
 
 export const activityWarningBadgeBackground = registerColor('activityWarningBadge.background',
-	{ dark: '#B27C00', light: '#B27C00', hcDark: null, hcLight: '#B27C00' },
+	{ dark: '#4A4A4A', light: '#4A4A4A', hcDark: null, hcLight: '#4A4A4A' },
 	nls.localize('activityWarningBadge.background', 'Background color of the warning activity badge'));
 
 export const activityErrorBadgeForeground = registerColor('activityErrorBadge.foreground',
-	{ dark: Color.black.lighten(0.2), light: Color.white, hcDark: null, hcLight: Color.black.lighten(0.2) },
+	{ dark: Color.white, light: Color.white, hcDark: null, hcLight: Color.white },
 	nls.localize('activityErrorBadge.foreground', 'Foreground color of the error activity badge'));
 
 export const activityErrorBadgeBackground = registerColor('activityErrorBadge.background',
-	{ dark: '#F14C4C', light: '#E51400', hcDark: null, hcLight: '#F14C4C' },
+	{ dark: '#FF0000', light: '#CC0000', hcDark: null, hcLight: '#CC0000' },
 	nls.localize('activityErrorBadge.background', 'Background color of the error activity badge'));
 
 
@@ -73,13 +73,13 @@ export const scrollbarBackground = registerColor('scrollbar.background',
 // ----- progress bar
 
 export const progressBarBackground = registerColor('progressBar.background',
-	{ dark: Color.fromHex('#0E70C0'), light: Color.fromHex('#0E70C0'), hcDark: contrastBorder, hcLight: contrastBorder },
+	{ dark: Color.fromHex('#FF0000'), light: Color.fromHex('#D90000'), hcDark: Color.fromHex('#FF0000'), hcLight: Color.fromHex('#CC0000') },
 	nls.localize('progressBarBackground', "Background color of the progress bar that can show for long running operations."));
 
 // ----- chart
 
 export const chartLine = registerColor('chart.line',
-	{ dark: '#236B8E', light: '#236B8E', hcDark: '#236B8E', hcLight: '#236B8E' },
+	{ dark: '#FF4D4D', light: '#CC0000', hcDark: '#FF0000', hcLight: '#CC0000' },
 	nls.localize('chartLine', "Line color for the chart."));
 
 export const chartAxis = registerColor('chart.axis',

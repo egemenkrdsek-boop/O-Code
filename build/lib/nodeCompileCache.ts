@@ -124,6 +124,9 @@ export async function validateNodeCompileCache(rootDirectory: string, architectu
 		if (unexpectedCacheEntries.length > 0) {
 			throw new Error(`Node.js compile cache generation produced unexpected ${kind} cache entries in ${cacheDirectory}: ${unexpectedCacheEntries.map(entry => entry.name).join(', ')}.`);
 		}
+		// Node writes compile cache entries through mkstemp (0600). Make packaged cache entries
+		// readable by all users so an installed app can reuse them regardless of install owner.
+		await Promise.all(validCacheEntries.map(entry => fs.promises.chmod(path.join(cacheDirectory, entry.name), 0o644)));
 		totalCacheEntryCount += cacheEntryCount;
 		console.log(`Generated ${cacheEntryCount} ${kind} Node.js compile cache entries in ${cacheDirectory}.`);
 		await fs.promises.rm(path.join(kindDirectory, '.ready'));

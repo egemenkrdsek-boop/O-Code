@@ -15,7 +15,7 @@
 	},
 	"microsoft-sovereign-cloud.environment.enumDescriptions.AzureChinaCloud": "Azure China",
 	"microsoft-sovereign-cloud.environment.enumDescriptions.AzureUSGovernment": "Azure US Government",
-	"microsoft-sovereign-cloud.environment.enumDescriptions.custom": "A custom Microsoft Sovereign Cloud",
+	"microsoft-sovereign-cloud.environment.enumDescriptions.custom": "A Custom Microsoft Sovereign Cloud",
 	"microsoft-sovereign-cloud.customEnvironment.description": {
 		"message": "The custom configuration for the Sovereign Cloud to use with the Microsoft Sovereign Cloud authentication provider. This along with setting `#microsoft-sovereign-cloud.environment#` to `custom` is required to use this feature.",
 		"comment": [

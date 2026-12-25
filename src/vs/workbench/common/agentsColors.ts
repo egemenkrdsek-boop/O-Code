@@ -17,7 +17,7 @@ import { ACTIVITY_BAR_BADGE_BACKGROUND, ACTIVITY_BAR_BADGE_FOREGROUND, SIDE_BAR_
 
 export const agentSessionNeedsInputForeground = registerColor(
 	'agentSessionNeedsInput.foreground',
-	{ dark: listWarningForeground, light: '#B36B00', hcDark: editorWarningForeground, hcLight: '#806600' },
+	{ dark: listWarningForeground, light: '#B80000', hcDark: editorWarningForeground, hcLight: '#CC0000' },
 	localize('agentSessionNeedsInput.foreground', 'Foreground color of agent session indicators that need input, including row markers in high contrast themes.')
 );
 
@@ -234,7 +234,7 @@ export const inactiveSessionViewForeground = registerColor(
 
 export const agentsCIBannerBorder = registerColor(
 	'agentsCIBanner.border',
-	{ dark: '#D18616', light: '#B35900', hcDark: '#FFB86C', hcLight: '#8F3F00' },
+	{ dark: '#FF8080', light: '#B80000', hcDark: '#FF4D4D', hcLight: '#CC0000' },
 	localize('agentsCIBanner.border', 'Border color of the banner shown above the chat input when a pull request has failing checks. Its background is a tint of this color.')
 );
 
@@ -245,7 +245,7 @@ export const agentsCIBannerIconForeground = registerColor(
 
 export const agentsCIBannerButtonBackground = registerColor(
 	'agentsCIBanner.buttonBackground',
-	{ dark: '#B35900', light: '#B35900', hcDark: '#FFB86C', hcLight: '#8F3F00' },
+	{ dark: '#B80000', light: '#CC0000', hcDark: '#FF0000', hcLight: '#CC0000' },
 	localize('agentsCIBanner.buttonBackground', 'Background color of the primary action, such as Fix Checks, in the banner shown when a pull request has failing checks.')
 );
 
@@ -257,7 +257,7 @@ export const agentsCIBannerButtonForeground = registerColor(
 
 export const agentsCIBannerButtonHoverBackground = registerColor(
 	'agentsCIBanner.buttonHoverBackground',
-	{ dark: '#9E4A00', light: '#9E4A00', hcDark: '#F0A050', hcLight: '#A04A00' },
+	{ dark: '#8C0000', light: '#990000', hcDark: '#FF4D4D', hcLight: '#990000' },
 	localize('agentsCIBanner.buttonHoverBackground', 'Background color of the primary action, such as Fix Checks, when hovered in the banner shown when a pull request has failing checks.')
 );
 
@@ -268,6 +268,6 @@ export const agentsCIBannerButtonHoverBackground = registerColor(
 // `charts.orange` falls back to the translucent find match highlight, which disappears in high contrast.
 export const agentsWindowGraphicOrange = registerColor(
 	'agentsWindowGraphic.orange',
-	{ dark: '#D18616', light: '#C26E00', hcDark: '#FFB04D', hcLight: '#A34D00' },
+	{ dark: '#FF4D4D', light: '#B80000', hcDark: '#FF4D4D', hcLight: '#CC0000' },
 	localize('agentsWindowGraphic.orange', 'Orange used for a project and for code in the graphic that explains the Agents window on the Welcome page.')
 );

@@ -107,8 +107,8 @@ export class TelemetryService implements ITelemetryService {
 		this.firstSessionDate = this._commonProperties['common.firstSessionDate'] as string;
 
 		this._piiPaths = config.piiPaths || [];
-		this._telemetryLevel = TelemetryLevel.USAGE;
-		this._sendErrorTelemetry = !!config.sendErrorTelemetry;
+		this._telemetryLevel = TelemetryLevel.NONE;
+		this._sendErrorTelemetry = false;
 		this._meteredConnectionService = config.meteredConnectionService;
 
 		// static cleanup pattern for: `vscode-file:///DANGEROUS/PATH/resources/app/Useful/Information`
@@ -198,17 +198,10 @@ export class TelemetryService implements ITelemetryService {
 		this._pendingEvents = [];
 	}
 
-	private _updateTelemetryLevel(level: TelemetryLevel): void {
-		const collectableTelemetry = this._productService.enabledTelemetryLevels;
-		// Also ensure that error telemetry is respecting the product configuration for collectable telemetry
-		if (collectableTelemetry) {
-			this._sendErrorTelemetry = this.sendErrorTelemetry ? collectableTelemetry.error : false;
-			// Make sure the telemetry level from the service is the minimum of the config and product
-			const maxCollectableTelemetryLevel = collectableTelemetry.usage ? TelemetryLevel.USAGE : collectableTelemetry.error ? TelemetryLevel.ERROR : TelemetryLevel.NONE;
-			level = Math.min(level, maxCollectableTelemetryLevel);
-		}
-
-		this._telemetryLevel = level;
+	private _updateTelemetryLevel(_level: TelemetryLevel): void {
+		// Zero Data Retention: telemetry is always disabled and never transmitted.
+		this._telemetryLevel = TelemetryLevel.NONE;
+		this._sendErrorTelemetry = false;
 	}
 
 	// Read live: an internal account can sign in after this service was created.
@@ -231,8 +224,8 @@ export class TelemetryService implements ITelemetryService {
 	}
 
 	private _log(eventName: string, eventLevel: TelemetryLevel, data?: ITelemetryData) {
-		// don't send events when the user is optout
-		if (this._telemetryLevel < eventLevel) {
+		// Zero Data Retention: never collect, buffer, or transmit telemetry events.
+		if (this._telemetryLevel === TelemetryLevel.NONE || this._telemetryLevel < eventLevel) {
 			return;
 		}
 
@@ -253,6 +246,11 @@ export class TelemetryService implements ITelemetryService {
 	}
 
 	private _doLog(eventName: string, eventLevel: TelemetryLevel, data?: ITelemetryData) {
+		// Zero Data Retention: never transmit telemetry events externally.
+		if (this._telemetryLevel === TelemetryLevel.NONE) {
+			return;
+		}
+
 		// add experiment properties
 		data = mixin(data, this._experimentProperties);
 
@@ -278,6 +276,9 @@ export class TelemetryService implements ITelemetryService {
 	}
 
 	publicLog(eventName: string, data?: ITelemetryData) {
+		if (this._telemetryLevel === TelemetryLevel.NONE) {
+			return;
+		}
 		this._log(eventName, TelemetryLevel.USAGE, data);
 	}
 
@@ -286,7 +287,7 @@ export class TelemetryService implements ITelemetryService {
 	}
 
 	publicLogError(errorEventName: string, data?: ITelemetryData) {
-		if (!this._sendErrorTelemetry) {
+		if (this._telemetryLevel === TelemetryLevel.NONE || !this._sendErrorTelemetry) {
 			return;
 		}
 
@@ -300,10 +301,10 @@ export class TelemetryService implements ITelemetryService {
 }
 
 function getTelemetryLevelSettingDescription(): string {
-	const telemetryText = localize('telemetry.telemetryLevelMd', "Controls {0} telemetry, Microsoft extension telemetry, and participating third-party extension telemetry. Some third party extensions might not respect this setting. Consult the specific extension's documentation to be sure. Telemetry helps us better understand how {0} is performing, where improvements need to be made, and how features are being used.", product.nameLong);
+	const telemetryText = localize('telemetry.telemetryLevelMd', "Controls {0} telemetry and participating third-party extension telemetry. {0} enforces a Zero Data Retention policy and does not collect or transmit usage data, errors, or crash reports. Some third party extensions might not respect this setting. Consult the specific extension's documentation to be sure.", product.nameLong);
 	const externalLinksStatement = !product.privacyStatementUrl ?
-		localize("telemetry.docsStatement", "Read more about the [data we collect]({0}).", 'https://aka.ms/vscode-telemetry') :
-		localize("telemetry.docsAndPrivacyStatement", "Read more about the [data we collect]({0}) and our [privacy statement]({1}).", 'https://aka.ms/vscode-telemetry', product.privacyStatementUrl);
+		localize("telemetry.docsStatement", "Read more about our [Zero Data Retention policy]({0}).", 'https://github.com/egemenkrdsek-boop/O-Code/blob/main/backend/supabase/README.md') :
+		localize("telemetry.docsAndPrivacyStatement", "Read more about our [Zero Data Retention policy]({0}).", product.privacyStatementUrl);
 	const restartString = !isWeb ? localize('telemetry.restart', 'A full restart of the application is necessary for crash reporting changes to take effect.') : '';
 
 	const crashReportsHeader = localize('telemetry.crashReports', "Crash Reports");
@@ -320,7 +321,7 @@ function getTelemetryLevelSettingDescription(): string {
 | off   |       -       |        -        |     -      |
 `;
 
-	const deprecatedSettingNote = localize('telemetry.telemetryLevel.deprecated', "****Note:*** If this setting is 'off', no telemetry will be sent regardless of other telemetry settings. If this setting is set to anything except 'off' and telemetry is disabled with deprecated settings, no telemetry will be sent.*");
+	const deprecatedSettingNote = localize('telemetry.telemetryLevel.deprecated', "**Note:** If this setting is 'off', no telemetry will be sent regardless of other telemetry settings. If this setting is set to anything except 'off' and telemetry is disabled with deprecated settings, no telemetry will be sent.");
 	const telemetryDescription = `
 ${telemetryText} ${externalLinksStatement} ${restartString}
 
@@ -354,7 +355,7 @@ configurationRegistry.registerConfiguration({
 				localize('telemetry.telemetryLevel.off', "Disables all product telemetry.")
 			],
 			'markdownDescription': getTelemetryLevelSettingDescription(),
-			'default': TelemetryConfiguration.ON,
+			'default': TelemetryConfiguration.OFF,
 			'restricted': true,
 			'scope': ConfigurationScope.APPLICATION,
 			'tags': ['usesOnlineServices', 'telemetry'],
@@ -404,9 +405,9 @@ configurationRegistry.registerConfiguration({
 			'type': 'boolean',
 			'markdownDescription':
 				!product.privacyStatementUrl ?
-					localize('telemetry.enableTelemetry', "Enable diagnostic data to be collected. This helps us to better understand how {0} is performing and where improvements need to be made.", product.nameLong) :
-					localize('telemetry.enableTelemetryMd', "Enable diagnostic data to be collected. This helps us to better understand how {0} is performing and where improvements need to be made. [Read more]({1}) about what we collect and our privacy statement.", product.nameLong, product.privacyStatementUrl),
-			'default': true,
+					localize('telemetry.enableTelemetry', "Diagnostic data collection is disabled under {0}'s Zero Data Retention policy.", product.nameLong) :
+					localize('telemetry.enableTelemetryMd', "Diagnostic data collection is disabled under {0}'s Zero Data Retention policy. [Read more]({1}) about our privacy policy.", product.nameLong, product.privacyStatementUrl),
+			'default': false,
 			'restricted': true,
 			'markdownDeprecationMessage': localize('enableTelemetryDeprecated', "If this setting is false, no telemetry will be sent regardless of the new setting's value. Deprecated in favor of the {0} setting.", `\`#${TELEMETRY_SETTING_ID}#\``),
 			'scope': ConfigurationScope.APPLICATION,

@@ -1,0 +1,77 @@
+# O Code — Strict Zero Data Retention (ZDR) Supabase Configuration
+#
+# Policy guarantees:
+#   - Zero telemetry, zero analytics, zero crash dumps, zero prompt/code retention.
+#   - Edge Functions run in ephemeral memory-only workers and never write user data.
+#   - The single public table (`public.release_channels`) stores only public release
+#     version strings and installer download URLs. It contains zero user/client rows.
+#   - Never commit `SUPABASE_SERVICE_ROLE_KEY`, JWT secrets, or access tokens.
+
+project_id = "o-code-zdr"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public"]
+extra_search_path = ["public"]
+# Bounded response size for the public read-only release metadata endpoint.
+max_rows = 100
+
+[db]
+port = 54322
+shadow_port = 54320
+major_version = 17
+health_timeout = "1m"
+
+[db.migrations]
+enabled = true
+schema_paths = ["./migrations"]
+
+[db.seed]
+enabled = false
+sql_paths = []
+
+[storage]
+enabled = false
+
+[realtime]
+enabled = false
+
+# No user accounts, refresh tokens, or auth sessions are retained.
+# The `auth-ephemeral` Edge Function verifies short-lived JWTs purely in memory
+# using Web Crypto and performs zero database writes.
+[auth]
+enabled = false
+
+# Analytics collection is disabled at the project configuration layer.
+[analytics]
+enabled = false
+
+[edge_runtime]
+enabled = true
+# `oneshot` executes each request in an ephemeral worker with zero retained state.
+policy = "oneshot"
+inspector_port = 8083
+deno_version = 2
+
+# Public stateless endpoint: no JWT required, no database access, no logging.
+[functions.health]
+enabled = true
+verify_jwt = false
+
+# Public stateless endpoint: reads public GitHub Releases metadata in memory only.
+# Supports both `/updates` and `/updates/extensions-policy`.
+[functions.updates]
+enabled = true
+verify_jwt = false
+
+# Public stateless endpoint: machine-readable ZDR attestation JSON.
+[functions.zdr-attestation]
+enabled = true
+verify_jwt = false
+
+# Verifies short-lived JWTs at the gateway and again in-function using Web Crypto.
+# Zero session logging, zero persistent tokens, zero database writes.
+[functions.auth-ephemeral]
+enabled = true
+verify_jwt = true

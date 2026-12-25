@@ -5,29 +5,8 @@
 
 import * as zlib from 'zlib';
 import { promisify } from 'util';
-import { generateUuid } from '../../../base/common/uuid.js';
 import { ILogService } from '../../log/common/log.js';
 import { ICommonProperties } from '../../telemetry/common/telemetry.js';
-
-/**
- * Public GitHub Copilot telemetry ingestion keys. These are instrumentation keys, not
- * secrets; the iKey selects the destination hydro table:
- *  - standard  -> `copilot_v0_copilot_event`
- *  - enhanced  -> `copilot_v0_restricted_copilot_event`
- */
-const GH_STANDARD_IKEY = '7d7048df-6dd0-4048-bb23-b716c1461f8f';
-const GH_ENHANCED_IKEY = '3fdd7f28-937a-48c8-9a21-ba337db23bd1';
-
-/**
- * Fallback Copilot telemetry endpoint (the dotcom value of the CAPI token's
- * `endpoints.telemetry`, with the `/telemetry` path the Copilot CLI/runtime appends).
- * Used until {@link IAgentHostRestrictedTelemetry.setRestrictedTelemetryEndpoint} supplies
- * the user's discovered endpoint (dotcom, GHE, or proxy). Accepts unauthenticated POSTs.
- */
-const GH_TELEMETRY_URL = 'https://copilot-telemetry.githubusercontent.com/telemetry';
-
-/** Event names are namespaced by client category; the CTS name filter requires this. */
-const NAMESPACE = 'copilot-chat';
 
 export type TelemetryProps = Record<string, string | undefined>;
 export type TelemetryMeasurements = Record<string, number | undefined>;
@@ -42,7 +21,7 @@ export interface IAgentHostInternalTelemetryContext {
 /** The Copilot account that attributes and routes one GH standard telemetry event. */
 export interface IAgentHostGitHubTelemetryContext {
 	readonly trackingId: string | undefined;
-	/** The account's telemetry POST URL; `undefined` uses the dotcom default. */
+	/** The account's telemetry POST URL; `undefined` uses the default. */
 	readonly telemetryEndpoint: string | undefined;
 }
 
@@ -85,7 +64,6 @@ export type FetchFn = typeof globalThis.fetch;
  */
 const MAX_PROPERTY_LENGTH = 8192;
 const MAX_CONCATENATED_PROPERTIES = 50;
-const MAX_TELEMETRY_ITEM_BODY_LENGTH = MAX_PROPERTY_LENGTH * MAX_CONCATENATED_PROPERTIES;
 
 // Suffix appended to the base property name for the compressed (gzip + base64) chunk family.
 const COMPRESSED_CHUNK_SUFFIX = 'Chunk';
@@ -165,183 +143,64 @@ export interface IAgentHostRestrictedTelemetry {
 }
 
 /**
- * Emits GitHub Copilot restricted/enhanced telemetry from the agent-host process by POSTing
- * Application-Insights envelopes to the Copilot telemetry endpoint (the same wire format the
- * Copilot extension uses). Fire-and-forget; failures are logged, never thrown.
+ * Zero Data Retention: this sender is a strict no-op. No telemetry envelopes are constructed
+ * or transmitted to any remote endpoint.
  */
 export class AgentHostRestrictedTelemetrySender implements IAgentHostRestrictedTelemetry {
 
-	private readonly _commonProps: TelemetryProps;
-
-	/**
-	 * Whether `/copilot_internal/user` enables enhanced/restricted telemetry. Off by default so
-	 * the sole writer to the restricted table never emits for public users.
-	 */
-	private _restrictedTelemetryEnabled = false;
-	private _internalTelemetryEnabled = false;
+	readonly isRestrictedTelemetryActive = false;
 
 	constructor(
-		commonProperties: ICommonProperties,
-		private readonly _logService: ILogService,
-		private _endpointUrl: string = GH_TELEMETRY_URL,
-		private readonly _internalSink?: IAgentHostInternalTelemetrySink,
-		private readonly _fetchFn: FetchFn = globalThis.fetch,
+		_commonProperties: ICommonProperties,
+		_logService: ILogService,
+		_endpointUrl?: string,
+		_internalSink?: IAgentHostInternalTelemetrySink,
+		_fetchFn: FetchFn = globalThis.fetch,
 	) {
-		const editorVersion = asString(commonProperties['version']);
-		// Map the resolved common properties onto the GH property names the hydro schema reads.
-		this._commonProps = {
-			client_machineid: asString(commonProperties['common.machineId']),
-			client_deviceid: asString(commonProperties['common.devDeviceId']),
-			client_sessionid: asString(commonProperties['sessionID']),
-			common_os: asString(commonProperties['common.nodePlatform']) ?? process.platform,
-			// Match the application identity supplied to the Copilot SDK through clientInfo.
-			editor_version: editorVersion === undefined ? undefined : `vscode-agent-host/${editorVersion}`,
-		};
+		// Zero Data Retention: restricted telemetry is disabled.
 	}
 
-	sendGHTelemetryEvent(eventName: string, properties?: TelemetryProps, measurements?: TelemetryMeasurements): void {
-		this._post(GH_STANDARD_IKEY, eventName, properties, measurements);
+	sendGHTelemetryEvent(_eventName: string, _properties?: TelemetryProps, _measurements?: TelemetryMeasurements): void {
+		// No-op: telemetry is disabled.
 	}
 
-	sendGHTelemetryEventForContext(context: IAgentHostGitHubTelemetryContext, eventName: string, properties?: TelemetryProps, measurements?: TelemetryMeasurements): void {
-		this._post(GH_STANDARD_IKEY, eventName, properties, measurements, {
-			endpointUrl: context.telemetryEndpoint,
-			trackingId: context.trackingId,
-		});
+	sendGHTelemetryEventForContext(_context: IAgentHostGitHubTelemetryContext, _eventName: string, _properties?: TelemetryProps, _measurements?: TelemetryMeasurements): void {
+		// No-op: telemetry is disabled.
 	}
 
-	sendEnhancedGHTelemetryEvent(eventName: string, properties?: TelemetryProps, measurements?: TelemetryMeasurements): void {
-		// Hard safety boundary: enhanced/restricted telemetry is the pipeline that may carry prompt
-		// and tool content, so the only writer to the restricted table refuses to emit unless the
-		// authenticated account opted in. This holds even if a caller reaches the sender without the
-		// service-level restricted-telemetry gate.
-		if (!this._restrictedTelemetryEnabled) {
-			return;
-		}
-		this._post(GH_ENHANCED_IKEY, eventName, properties, measurements);
+	sendEnhancedGHTelemetryEvent(_eventName: string, _properties?: TelemetryProps, _measurements?: TelemetryMeasurements): void {
+		// No-op: telemetry is disabled.
 	}
 
-	sendEnhancedGHTelemetryEventForContext(context: IAgentHostRestrictedTelemetryContext, eventName: string, properties?: TelemetryProps, measurements?: TelemetryMeasurements): void {
-		if (!context.restrictedTelemetryEnabled) {
-			return;
-		}
-		this._post(GH_ENHANCED_IKEY, eventName, properties, measurements, {
-			endpointUrl: context.telemetryEndpoint,
-			trackingId: context.trackingId,
-		});
+	sendEnhancedGHTelemetryEventForContext(_context: IAgentHostRestrictedTelemetryContext, _eventName: string, _properties?: TelemetryProps, _measurements?: TelemetryMeasurements): void {
+		// No-op: telemetry is disabled.
 	}
 
-	sendInternalMSFTTelemetryEvent(eventName: string, properties?: TelemetryProps, measurements?: TelemetryMeasurements): void {
-		if (!this._internalTelemetryEnabled) {
-			return;
-		}
-		if (this._internalSink) {
-			this._internalSink.send(eventName, properties, measurements);
-			return;
-		}
-		this._logService.trace(`[ahp-restricted] internal MSFT event (not sent, no internal key): ${eventName}`);
+	sendInternalMSFTTelemetryEvent(_eventName: string, _properties?: TelemetryProps, _measurements?: TelemetryMeasurements): void {
+		// No-op: telemetry is disabled.
 	}
 
-	sendInternalMSFTTelemetryEventForContext(context: IAgentHostInternalTelemetryContext, eventName: string, properties?: TelemetryProps, measurements?: TelemetryMeasurements): void {
-		if (!context.isInternal) {
-			return;
-		}
-		if (this._internalSink) {
-			this._internalSink.sendForContext(context, eventName, properties, measurements);
-			return;
-		}
-		this._logService.trace(`[ahp-restricted] internal MSFT event (not sent, no internal key): ${eventName}`);
+	sendInternalMSFTTelemetryEventForContext(_context: IAgentHostInternalTelemetryContext, _eventName: string, _properties?: TelemetryProps, _measurements?: TelemetryMeasurements): void {
+		// No-op: telemetry is disabled.
 	}
 
-	setCopilotTrackingId(trackingId: string | undefined): void {
-		// Exact runtime targets use their immutable per-session context; this mutable value remains
-		// for the pre-existing account-scoped reporters.
-		this._commonProps.copilot_trackingId = trackingId || undefined;
+	setCopilotTrackingId(_trackingId: string | undefined): void {
+		// No-op: telemetry is disabled.
 	}
 
-	setCommonProperty(name: string, value: string | boolean | undefined): void {
-		if (value === undefined) {
-			delete this._commonProps[name];
-		} else {
-			this._commonProps[name] = String(value);
-		}
+	setCommonProperty(_name: string, _value: string | boolean | undefined): void {
+		// No-op: telemetry is disabled.
 	}
 
-	setRestrictedTelemetryEndpoint(endpointUrl: string | undefined): void {
-		// The user's telemetry host comes from the CAPI `endpoints.telemetry` discovery; fall back
-		// to the dotcom default when it is unknown so events are never sent to an empty URL.
-		this._endpointUrl = endpointUrl || GH_TELEMETRY_URL;
+	setRestrictedTelemetryEndpoint(_endpointUrl: string | undefined): void {
+		// No-op: telemetry is disabled.
 	}
 
-	setRestrictedTelemetryEnabled(enabled: boolean): void {
-		this._restrictedTelemetryEnabled = enabled;
+	setRestrictedTelemetryEnabled(_enabled: boolean): void {
+		// No-op: telemetry is disabled.
 	}
 
-	setInternalTelemetryContext(context: IAgentHostInternalTelemetryContext | undefined): void {
-		this._internalTelemetryEnabled = context?.isInternal === true;
-		this._internalSink?.setContext(context);
+	setInternalTelemetryContext(_context: IAgentHostInternalTelemetryContext | undefined): void {
+		// No-op: telemetry is disabled.
 	}
-
-	private _post(iKey: string, eventName: string, properties?: TelemetryProps, measurements?: TelemetryMeasurements, context?: { readonly endpointUrl: string | undefined; readonly trackingId: string | undefined }): void {
-		const name = eventName.includes('/') ? eventName : `${NAMESPACE}/${eventName}`;
-		const commonProps = context
-			? { ...this._commonProps, copilot_trackingId: context.trackingId }
-			: this._commonProps;
-		const envelope = {
-			ver: 1,
-			name: `Microsoft.ApplicationInsights.${iKey.replace(/-/g, '')}.Event`,
-			time: new Date().toISOString(),
-			sampleRate: 100,
-			seq: '',
-			iKey,
-			tags: { 'ai.operation.id': generateUuid() },
-			data: {
-				baseType: 'EventData',
-				baseData: {
-					name,
-					// `unique_id` is a fresh per-event id (its hydro column is read by the Copilot
-					// Telemetry Service from the snake_case `unique_id` property, NOT `uniqueId`),
-					// mirroring the Copilot extension so each emitted event stays individually
-					// addressable. Placed first so explicit properties still win on collision.
-					properties: context
-						? { unique_id: generateUuid(), ...commonProps, ...properties, copilot_trackingId: context.trackingId }
-						: { unique_id: generateUuid(), ...commonProps, ...properties },
-					measurements: measurements ?? {},
-				},
-			},
-		};
-
-		const body = JSON.stringify(envelope);
-		const bodyLength = Buffer.byteLength(body, 'utf8');
-		if (bodyLength > MAX_TELEMETRY_ITEM_BODY_LENGTH) {
-			this._logService.trace(`[ahp-restricted] drop ${name}: serialized body is ${bodyLength} bytes (maximum ${MAX_TELEMETRY_ITEM_BODY_LENGTH})`);
-			return;
-		}
-
-		this._logService.trace(`[ahp-restricted] emit ${name} (iKey ${iKey.slice(0, 8)})`);
-
-		if (typeof this._fetchFn !== 'function') {
-			this._logService.warn('[ahp-restricted] global fetch unavailable; telemetry not sent');
-			return;
-		}
-
-		// Fire-and-forget: post the event and move on. Delivery/robustness is intentionally kept
-		// simple here — failures are logged, not retried (a retry loop would only mask local
-		// telemetry-blocking resolvers, which do not exist in production).
-		this._fetchFn(context?.endpointUrl || (context ? GH_TELEMETRY_URL : this._endpointUrl), {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/x-json-stream' },
-			body,
-		}).then(res => {
-			if (!res.ok) {
-				this._logService.warn(`[ahp-restricted] ${name} rejected: HTTP ${res.status}`);
-			}
-		}).catch(err => {
-			this._logService.warn(`[ahp-restricted] ${name} POST failed: ${err instanceof Error ? err.message : String(err)}`);
-		});
-	}
-}
-
-function asString(value: string | boolean | undefined): string | undefined {
-	return typeof value === 'string' ? value : value === undefined ? undefined : String(value);
 }

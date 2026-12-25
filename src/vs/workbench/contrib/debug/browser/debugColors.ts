@@ -12,8 +12,8 @@ import * as icons from './debugIcons.js';
 import { isHighContrast } from '../../../../platform/theme/common/theme.js';
 
 export const debugToolBarBackground = registerColor('debugToolBar.background', {
-	dark: '#333333',
-	light: '#F3F3F3',
+	dark: '#0D0D0D',
+	light: '#F5F5F5',
 	hcDark: '#000000',
 	hcLight: '#FFFFFF'
 }, localize('debugToolBarBackground', "Debug toolbar background color."));
@@ -21,95 +21,95 @@ export const debugToolBarBackground = registerColor('debugToolBar.background', {
 export const debugToolBarBorder = registerColor('debugToolBar.border', null, localize('debugToolBarBorder', "Debug toolbar border color."));
 
 export const debugIconStartForeground = registerColor('debugIcon.startForeground', {
-	dark: '#89D185',
-	light: '#388A34',
-	hcDark: '#89D185',
-	hcLight: '#388A34'
+	dark: '#FFFFFF',
+	light: '#000000',
+	hcDark: '#FFFFFF',
+	hcLight: '#000000'
 }, localize('debugIcon.startForeground', "Debug toolbar icon for start debugging."));
 
 export function registerColors() {
 
-	const debugTokenExpressionName = registerColor('debugTokenExpression.name', { dark: '#c586c0', light: '#9b46b0', hcDark: foreground, hcLight: foreground }, 'Foreground color for the token names shown in the debug views (ie. the Variables or Watch view).');
-	const debugTokenExpressionType = registerColor('debugTokenExpression.type', { dark: '#4A90E2', light: '#4A90E2', hcDark: foreground, hcLight: foreground }, 'Foreground color for the token types shown in the debug views (ie. the Variables or Watch view).');
-	const debugTokenExpressionValue = registerColor('debugTokenExpression.value', { dark: '#cccccc99', light: '#6c6c6ccc', hcDark: foreground, hcLight: foreground }, 'Foreground color for the token values shown in the debug views (ie. the Variables or Watch view).');
-	const debugTokenExpressionString = registerColor('debugTokenExpression.string', { dark: '#ce9178', light: '#a31515', hcDark: '#f48771', hcLight: '#a31515' }, 'Foreground color for strings in the debug views (ie. the Variables or Watch view).');
-	const debugTokenExpressionBoolean = registerColor('debugTokenExpression.boolean', { dark: '#4e94ce', light: '#0000ff', hcDark: '#75bdfe', hcLight: '#0000ff' }, 'Foreground color for booleans in the debug views (ie. the Variables or Watch view).');
-	const debugTokenExpressionNumber = registerColor('debugTokenExpression.number', { dark: '#b5cea8', light: '#098658', hcDark: '#89d185', hcLight: '#098658' }, 'Foreground color for numbers in the debug views (ie. the Variables or Watch view).');
-	const debugTokenExpressionError = registerColor('debugTokenExpression.error', { dark: '#f48771', light: '#e51400', hcDark: '#f48771', hcLight: '#e51400' }, 'Foreground color for expression errors in the debug views (ie. the Variables or Watch view) and for error logs shown in the debug console.');
+	const debugTokenExpressionName = registerColor('debugTokenExpression.name', { dark: '#FF4D4D', light: '#B80000', hcDark: foreground, hcLight: foreground }, 'Foreground color for the token names shown in the debug views (ie. the Variables or Watch view).');
+	const debugTokenExpressionType = registerColor('debugTokenExpression.type', { dark: '#FFFFFF', light: '#000000', hcDark: foreground, hcLight: foreground }, 'Foreground color for the token types shown in the debug views (ie. the Variables or Watch view).');
+	const debugTokenExpressionValue = registerColor('debugTokenExpression.value', { dark: '#F2F2F299', light: '#4A4A4ACC', hcDark: foreground, hcLight: foreground }, 'Foreground color for the token values shown in the debug views (ie. the Variables or Watch view).');
+	const debugTokenExpressionString = registerColor('debugTokenExpression.string', { dark: '#D4D4D4', light: '#4A4A4A', hcDark: '#FF4D4D', hcLight: '#CC0000' }, 'Foreground color for strings in the debug views (ie. the Variables or Watch view).');
+	const debugTokenExpressionBoolean = registerColor('debugTokenExpression.boolean', { dark: '#FF8080', light: '#CC0000', hcDark: '#FF8080', hcLight: '#CC0000' }, 'Foreground color for booleans in the debug views (ie. the Variables or Watch view).');
+	const debugTokenExpressionNumber = registerColor('debugTokenExpression.number', { dark: '#FF8080', light: '#B80000', hcDark: '#FF8080', hcLight: '#B80000' }, 'Foreground color for numbers in the debug views (ie. the Variables or Watch view).');
+	const debugTokenExpressionError = registerColor('debugTokenExpression.error', { dark: '#FF0000', light: '#CC0000', hcDark: '#FF0000', hcLight: '#CC0000' }, 'Foreground color for expression errors in the debug views (ie. the Variables or Watch view) and for error logs shown in the debug console.');
 
 	const debugViewExceptionLabelForeground = registerColor('debugView.exceptionLabelForeground', { dark: foreground, light: '#FFF', hcDark: foreground, hcLight: foreground }, 'Foreground color for a label shown in the CALL STACK view when the debugger breaks on an exception.');
-	const debugViewExceptionLabelBackground = registerColor('debugView.exceptionLabelBackground', { dark: '#6C2022', light: '#A31515', hcDark: '#6C2022', hcLight: '#A31515' }, 'Background color for a label shown in the CALL STACK view when the debugger breaks on an exception.');
+	const debugViewExceptionLabelBackground = registerColor('debugView.exceptionLabelBackground', { dark: '#B80000', light: '#CC0000', hcDark: '#B80000', hcLight: '#CC0000' }, 'Background color for a label shown in the CALL STACK view when the debugger breaks on an exception.');
 	const debugViewStateLabelForeground = registerColor('debugView.stateLabelForeground', foreground, 'Foreground color for a label in the CALL STACK view showing the current session\'s or thread\'s state.');
 	const debugViewStateLabelBackground = registerColor('debugView.stateLabelBackground', '#88888844', 'Background color for a label in the CALL STACK view showing the current session\'s or thread\'s state.');
-	const debugViewValueChangedHighlight = registerColor('debugView.valueChangedHighlight', '#569CD6', 'Color used to highlight value changes in the debug views (ie. in the Variables view).');
+	const debugViewValueChangedHighlight = registerColor('debugView.valueChangedHighlight', '#FF4D4D', 'Color used to highlight value changes in the debug views (ie. in the Variables view).');
 
 	const debugConsoleInfoForeground = registerColor('debugConsole.infoForeground', { dark: themeColor(editorInfoForeground), light: themeColor(editorInfoForeground), hcDark: foreground, hcLight: foreground }, 'Foreground color for info messages in debug REPL console.');
-	const debugConsoleWarningForeground = registerColor('debugConsole.warningForeground', { dark: themeColor(editorWarningForeground), light: themeColor(editorWarningForeground), hcDark: '#008000', hcLight: themeColor(editorWarningForeground) }, 'Foreground color for warning messages in debug REPL console.');
+	const debugConsoleWarningForeground = registerColor('debugConsole.warningForeground', { dark: themeColor(editorWarningForeground), light: themeColor(editorWarningForeground), hcDark: '#FF4D4D', hcLight: themeColor(editorWarningForeground) }, 'Foreground color for warning messages in debug REPL console.');
 	const debugConsoleErrorForeground = registerColor('debugConsole.errorForeground', errorForeground, 'Foreground color for error messages in debug REPL console.');
 	const debugConsoleSourceForeground = registerColor('debugConsole.sourceForeground', foreground, 'Foreground color for source filenames in debug REPL console.');
 	const debugConsoleInputIconForeground = registerColor('debugConsoleInputIcon.foreground', foreground, 'Foreground color for debug console input marker icon.');
 
 	const debugIconPauseForeground = registerColor('debugIcon.pauseForeground', {
-		dark: '#75BEFF',
-		light: '#007ACC',
-		hcDark: '#75BEFF',
-		hcLight: '#007ACC'
+		dark: '#FF4D4D',
+		light: '#CC0000',
+		hcDark: '#FF4D4D',
+		hcLight: '#CC0000'
 	}, localize('debugIcon.pauseForeground', "Debug toolbar icon for pause."));
 
 	const debugIconStopForeground = registerColor('debugIcon.stopForeground', {
-		dark: '#F48771',
-		light: '#A1260D',
-		hcDark: '#F48771',
-		hcLight: '#A1260D'
+		dark: '#FF0000',
+		light: '#CC0000',
+		hcDark: '#FF0000',
+		hcLight: '#CC0000'
 	}, localize('debugIcon.stopForeground', "Debug toolbar icon for stop."));
 
 	const debugIconDisconnectForeground = registerColor('debugIcon.disconnectForeground', {
-		dark: '#F48771',
-		light: '#A1260D',
-		hcDark: '#F48771',
-		hcLight: '#A1260D'
+		dark: '#FF0000',
+		light: '#CC0000',
+		hcDark: '#FF0000',
+		hcLight: '#CC0000'
 	}, localize('debugIcon.disconnectForeground', "Debug toolbar icon for disconnect."));
 
 	const debugIconRestartForeground = registerColor('debugIcon.restartForeground', {
-		dark: '#89D185',
-		light: '#388A34',
-		hcDark: '#89D185',
-		hcLight: '#388A34'
+		dark: '#FFFFFF',
+		light: '#000000',
+		hcDark: '#FFFFFF',
+		hcLight: '#000000'
 	}, localize('debugIcon.restartForeground', "Debug toolbar icon for restart."));
 
 	const debugIconStepOverForeground = registerColor('debugIcon.stepOverForeground', {
-		dark: '#75BEFF',
-		light: '#007ACC',
-		hcDark: '#75BEFF',
-		hcLight: '#007ACC'
+		dark: '#FF4D4D',
+		light: '#CC0000',
+		hcDark: '#FF4D4D',
+		hcLight: '#CC0000'
 	}, localize('debugIcon.stepOverForeground', "Debug toolbar icon for step over."));
 
 	const debugIconStepIntoForeground = registerColor('debugIcon.stepIntoForeground', {
-		dark: '#75BEFF',
-		light: '#007ACC',
-		hcDark: '#75BEFF',
-		hcLight: '#007ACC'
+		dark: '#FF4D4D',
+		light: '#CC0000',
+		hcDark: '#FF4D4D',
+		hcLight: '#CC0000'
 	}, localize('debugIcon.stepIntoForeground', "Debug toolbar icon for step into."));
 
 	const debugIconStepOutForeground = registerColor('debugIcon.stepOutForeground', {
-		dark: '#75BEFF',
-		light: '#007ACC',
-		hcDark: '#75BEFF',
-		hcLight: '#007ACC'
+		dark: '#FF4D4D',
+		light: '#CC0000',
+		hcDark: '#FF4D4D',
+		hcLight: '#CC0000'
 	}, localize('debugIcon.stepOutForeground', "Debug toolbar icon for step over."));
 
 	const debugIconContinueForeground = registerColor('debugIcon.continueForeground', {
-		dark: '#75BEFF',
-		light: '#007ACC',
-		hcDark: '#75BEFF',
-		hcLight: '#007ACC'
+		dark: '#FF4D4D',
+		light: '#CC0000',
+		hcDark: '#FF4D4D',
+		hcLight: '#CC0000'
 	}, localize('debugIcon.continueForeground', "Debug toolbar icon for continue."));
 
 	const debugIconStepBackForeground = registerColor('debugIcon.stepBackForeground', {
-		dark: '#75BEFF',
-		light: '#007ACC',
-		hcDark: '#75BEFF',
-		hcLight: '#007ACC'
+		dark: '#FF4D4D',
+		light: '#CC0000',
+		hcDark: '#FF4D4D',
+		hcLight: '#CC0000'
 	}, localize('debugIcon.stepBackForeground', "Debug toolbar icon for step back."));
 
 	registerThemingParticipant((theme, collector) => {

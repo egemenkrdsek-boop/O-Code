@@ -3,12 +3,9 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import { binarySearch } from '../../../base/common/arrays.js';
-import { errorHandler, ErrorNoTelemetry, PendingMigrationError } from '../../../base/common/errors.js';
-import { ListenerLeakError } from '../../../base/common/event.js';
+import { errorHandler } from '../../../base/common/errors.js';
 import { DisposableStore, toDisposable } from '../../../base/common/lifecycle.js';
 import { safeStringify } from '../../../base/common/objects.js';
-import { FileOperationError } from '../../files/common/files.js';
 import { ITelemetryService } from './telemetry.js';
 
 export type ErrorEventFragment = {
@@ -22,24 +19,6 @@ export type ErrorEventFragment = {
 	uncaught_error_name?: { classification: 'CallstackOrException'; purpose: 'PerformanceAndHealth'; comment: 'If the error is uncaught what is the error type' };
 	uncaught_error_msg?: { classification: 'CallstackOrException'; purpose: 'PerformanceAndHealth'; comment: 'If the error is uncaught this is just msg but for uncaught errors.' };
 	count?: { classification: 'CallstackOrException'; purpose: 'PerformanceAndHealth'; comment: 'How many times this error has been thrown' };
-};
-
-type ListenerLeakDiagEvent = {
-	kind?: string;
-	listenerCount?: number;
-};
-
-type ListenerLeakDiagFragment = {
-	kind?: { classification: 'SystemMetaData'; purpose: 'PerformanceAndHealth'; comment: 'Whether the leak is dominated by a single subscriber or popular among many.' };
-	listenerCount?: { classification: 'SystemMetaData'; purpose: 'PerformanceAndHealth'; comment: 'Number of listeners on the emitter when the leak was detected.' };
-};
-
-type UnhandledErrorEvent = ErrorEvent & ListenerLeakDiagEvent & {
-	copilotSku?: string;
-};
-
-type UnhandledErrorClassification = ErrorEventFragment & ListenerLeakDiagFragment & {
-	copilotSku?: { classification: 'SystemMetaData'; purpose: 'FeatureInsight'; comment: 'The raw Copilot entitlement SKU for the authenticated GitHub account.' };
 };
 
 export interface ErrorEvent {
@@ -82,27 +61,19 @@ export default abstract class BaseErrorTelemetry {
 
 	public static ERROR_FLUSH_TIMEOUT: number = 5 * 1000;
 
-	private _telemetryService: ITelemetryService;
-	private _flushDelay: number;
-	private _flushHandle: Timeout | undefined = undefined;
-	private _buffer: ErrorEvent[] = [];
 	protected readonly _disposables = new DisposableStore();
 
-	constructor(telemetryService: ITelemetryService, flushDelay = BaseErrorTelemetry.ERROR_FLUSH_TIMEOUT) {
-		this._telemetryService = telemetryService;
-		this._flushDelay = flushDelay;
-
-		// (1) check for unexpected but handled errors
-		const unbind = errorHandler.addListener((err) => this._onErrorEvent(err));
+	constructor(_telemetryService: ITelemetryService, _flushDelay = BaseErrorTelemetry.ERROR_FLUSH_TIMEOUT) {
+		// Keep the unexpected-error listener chain intact, but under Zero Data Retention
+		// never collect, retain, or transmit error telemetry.
+		const unbind = errorHandler.addListener((_err) => this._onErrorEvent(_err));
 		this._disposables.add(toDisposable(unbind));
 
-		// (2) install implementation-specific error listeners
+		// Install implementation-specific error listeners (local logging only).
 		this.installErrorListeners();
 	}
 
 	dispose() {
-		clearTimeout(this._flushHandle);
-		this._flushBuffer();
 		this._disposables.dispose();
 	}
 
@@ -110,71 +81,11 @@ export default abstract class BaseErrorTelemetry {
 		// to override
 	}
 
-	private _onErrorEvent(err: any): void {
-
-		if (!err || err.code) {
-			return;
-		}
-
-		// unwrap nested errors from loader
-		if (err.detail && err.detail.stack) {
-			err = err.detail;
-		}
-
-		// If it's the no telemetry error it doesn't get logged
-		// TOOD @lramos15 hacking in FileOperation error because it's too messy to adopt ErrorNoTelemetry. A better solution should be found
-		//
-		// Explicitly filter out PendingMigrationError for https://github.com/microsoft/vscode/issues/250648#issuecomment-3394040431
-		// We don't inherit from ErrorNoTelemetry to preserve the name used in reporting for exthostdeprecatedapiusage event.
-		// TODO(deepak1556): remove when PendingMigrationError is no longer needed.
-		if (ErrorNoTelemetry.isErrorNoTelemetry(err) || err instanceof FileOperationError || PendingMigrationError.is(err) || (typeof err?.message === 'string' && err.message.includes('Unable to read file'))) {
-			return;
-		}
-
-		// work around behavior in workerServer.ts that breaks up Error.stack
-		const { callstack, msg } = packErrorForTelemetry(err);
-
-		// errors without a stack are not useful telemetry
-		if (!callstack) {
-			return;
-		}
-
-		const errorEvent: ErrorEvent = { msg, callstack };
-
-		// enrich with listener leak diagnostic fields
-		if (ListenerLeakError.is(err)) {
-			(errorEvent as UnhandledErrorEvent).kind = err.kind;
-			(errorEvent as UnhandledErrorEvent).listenerCount = err.listenerCount;
-		}
-
-		this._enqueue(errorEvent);
+	protected _enqueue(_e: ErrorEvent): void {
+		// No-op: remote error telemetry is disabled.
 	}
 
-	protected _enqueue(e: ErrorEvent): void {
-
-		const idx = binarySearch(this._buffer, e, ErrorEvent.compare);
-		if (idx < 0) {
-			e.count = 1;
-			this._buffer.splice(~idx, 0, e);
-		} else {
-			if (!this._buffer[idx].count) {
-				this._buffer[idx].count = 0;
-			}
-			this._buffer[idx].count += 1;
-		}
-
-		if (this._flushHandle === undefined) {
-			this._flushHandle = setTimeout(() => {
-				this._flushBuffer();
-				this._flushHandle = undefined;
-			}, this._flushDelay);
-		}
-	}
-
-	private _flushBuffer(): void {
-		for (const error of this._buffer) {
-			this._telemetryService.publicLogError2<UnhandledErrorEvent, UnhandledErrorClassification>('UnhandledError', error as UnhandledErrorEvent);
-		}
-		this._buffer.length = 0;
+	private _onErrorEvent(_err: any): void {
+		// No-op: never ship stack traces or user file paths off-device.
 	}
 }
