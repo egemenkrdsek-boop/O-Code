@@ -187,7 +187,7 @@ if (-not $SkipSetupInstallers) {
 	Write-Host 'Skipping Inno Setup installer collection (-SkipSetupInstallers).'
 }
 
-Write-Host "Created Windows installer artifacts in $OutputDir:"
+Write-Host "Created Windows installer artifacts in ${OutputDir}:"
 Get-ChildItem -LiteralPath $OutputDir -File |
 	Sort-Object Name |
 	ForEach-Object {
