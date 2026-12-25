@@ -27,10 +27,10 @@
 	"win32TunnelMutex": "ocode-tunnel",
 	"win32ContextMenu": {
 		"x64": {
-			"clsid": "{1EED2117-0CF9-410B-9620-0829794A8DE5}"
+			"clsid": "1EED2117-0CF9-410B-9620-0829794A8DE5"
 		},
 		"arm64": {
-			"clsid": "{5B5B1083-06C6-4E63-AC67-92D3A0CF2824}"
+			"clsid": "5B5B1083-06C6-4E63-AC67-92D3A0CF2824"
 		}
 	},
 	"darwinBundleIdentifier": "com.ocode.desktop",

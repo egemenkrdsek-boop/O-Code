@@ -129,12 +129,14 @@ For stable builds, `build/win32/code.iss` also embeds the Windows 11 Explorer co
 
 ```json
 "win32ContextMenu": {
-  "x64": { "clsid": "{YOUR-X64-CLSID}" },
-  "arm64": { "clsid": "{YOUR-ARM64-CLSID}" }
+  "x64": { "clsid": "YOUR-X64-UUID" },
+  "arm64": { "clsid": "YOUR-ARM64-UUID" }
 }
 ```
 
-Without `win32ContextMenu.x64.clsid`, `vscode-win32-x64-min` fails while building the AppX manifest (`product.win32ContextMenu![arch].clsid`). The workflow's `Validate Windows packaging metadata` step fails fast with a clear message when this metadata is missing. Either add stable CLSIDs to `product.json` (recommended, matching the file explorer context-menu registration) or adjust the Windows packaging path so the AppX branch is not enabled for the chosen quality.
+The `clsid` values must be UUIDs (`xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx`). The Windows AppX manifest schema requires bare UUIDs without surrounding `{}` braces for `desktop5:Verb/@Clsid` and `com:Class/@Id`, so `build/gulpfile.vscode.ts` and `build/gulpfile.vscode.win32.ts` strip optional braces and validate the UUID format with `util.normalizeClsid`.
+
+Without `win32ContextMenu.x64.clsid`, `vscode-win32-x64-min` fails while building the AppX manifest (`product.win32ContextMenu![arch].clsid`). The workflow's `Validate Windows packaging metadata` step fails fast with a clear message when this metadata is missing or malformed. Either add stable CLSIDs to `product.json` (recommended, matching the file explorer context-menu registration) or adjust the Windows packaging path so the AppX branch is not enabled for the chosen quality.
 
 ## Signing and Release Notes
 

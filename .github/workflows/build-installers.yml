@@ -101,6 +101,21 @@ jobs:
             if (-not $contextMenu -or [string]::IsNullOrWhiteSpace($contextMenu.clsid)) {
               throw "product.json must define win32ContextMenu.x64.clsid for quality '$($product.quality)': build/gulpfile.vscode.ts requires it when packaging the Windows AppX manifest."
             }
+            $clsid = $contextMenu.clsid.Trim()
+            if ($clsid.StartsWith('{') -and $clsid.EndsWith('}')) {
+              $clsid = $clsid.Substring(1, $clsid.Length - 2)
+            }
+            if ($clsid -notmatch '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$') {
+              throw "product.json win32ContextMenu.x64.clsid '$($contextMenu.clsid)' is not a valid UUID: the Windows AppX manifest schema requires a bare UUID such as '1EED2117-0CF9-410B-9620-0829794A8DE5' (surrounding braces are stripped during packaging)."
+            }
+            $appUserModelId = [string]$product.win32AppUserModelId
+            if ($appUserModelId -notmatch '^[A-Za-z0-9.-]{3,50}$') {
+              throw "product.json win32AppUserModelId '$appUserModelId' is invalid: the AppX Identity Name must be 3-50 characters of letters, digits, dots, or hyphens."
+            }
+            $regValueName = [string]$product.win32RegValueName
+            if ($regValueName -notmatch '^[A-Za-z0-9]+$') {
+              throw "product.json win32RegValueName '$regValueName' is invalid: the AppX Application Id must be alphanumeric."
+            }
           }
           if (-not (Test-Path -LiteralPath 'resources/win32/appx/AppxManifest.xml' -PathType Leaf)) {
             throw 'Missing resources/win32/appx/AppxManifest.xml required for Windows stable packaging.'

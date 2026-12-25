@@ -379,6 +379,20 @@ export function getVersionedResourcesFolder(platform: string, commit: string): s
 	return useVersionedUpdate ? commit.substring(0, 10) : '';
 }
 
+/**
+ * Normalizes a Windows CLSID to the brace-less UUID form required by the
+ * Windows AppX manifest schema for `Verb/@Clsid` and `com:Class/@Id`.
+ */
+export function normalizeClsid(clsid: string): string {
+	const trimmed = clsid.trim();
+	const bare = trimmed.startsWith('{') && trimmed.endsWith('}') ? trimmed.slice(1, -1) : trimmed;
+	if (!/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(bare)) {
+		throw new Error(`Invalid CLSID '${clsid}': expected a UUID with or without surrounding braces.`);
+	}
+
+	return bare;
+}
+
 export class VinylStat implements fs.Stats {
 
 	readonly dev: number;

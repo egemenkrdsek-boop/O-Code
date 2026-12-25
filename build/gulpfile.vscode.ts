@@ -459,10 +459,11 @@ function packageTask(platform: string, arch: string, sourceFolderName: string, d
 					throw new Error(`Missing Windows Explorer context menu DLL '${contextMenuDllPath}'. Run 'node build/win32/explorer-dll-fetcher.ts .build/win32/appx' before packaging.`);
 				}
 
-				const contextMenuClsid = (product as { win32ContextMenu?: Record<string, { clsid: string }> }).win32ContextMenu?.[arch]?.clsid;
-				if (!contextMenuClsid) {
+				const rawContextMenuClsid = (product as { win32ContextMenu?: Record<string, { clsid: string }> }).win32ContextMenu?.[arch]?.clsid;
+				if (!rawContextMenuClsid) {
 					throw new Error(`product.json is missing win32ContextMenu.${arch}.clsid required for Windows Explorer context menu packaging.`);
 				}
+				const contextMenuClsid = util.normalizeClsid(rawContextMenuClsid);
 
 				result = merge(result, gulp.src('.build/win32/appx/**', { base: '.build/win32', allowEmpty: true }));
 				const rawVersion = version.replace(/-\w+$/, '').split('.');
