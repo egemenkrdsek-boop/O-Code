@@ -3212,7 +3212,10 @@ function drawMotionLayer(ctx, layer, st, time){
     var grid = DATA.logoGrid || [];
     var rows = grid.length;
     var cols = rows ? grid[0].length : 0;
-    var cell = 13;
+    // Auto-scale the cell pitch so the logo keeps a crisp ~300px width in
+    // composition space regardless of grid resolution (88x60 official grid).
+    var cell = Math.max(1.5, Math.min(13, 300 / Math.max(cols, 1)));
+    var gap = cell >= 6 ? Math.max(0.3, Math.min(0.8, cell * 0.16)) : Math.max(0.12, cell * 0.06);
     var ox = -(cols * cell) / 2;
     var oy = -(rows * cell) / 2;
     var glow = ctx.createRadialGradient(0, 0, 10, 0, 0, cols * cell * 0.62);
@@ -3224,19 +3227,19 @@ function drawMotionLayer(ctx, layer, st, time){
     for(var r = 0; r < rows; r++){
       for(var c = 0; c < cols; c++){
         var ch = grid[r].charAt(c);
-        var px = ox + c * cell + 0.8;
-        var py = oy + r * cell + 0.8;
-        var sz = cell - 1.6;
+        var px = ox + c * cell + gap;
+        var py = oy + r * cell + gap;
+        var sz = Math.max(0.6, cell - gap * 2);
         if(ch === 'W'){
           ctx.globalAlpha = baseAlpha;
           ctx.fillStyle = layer.color || '#FFFFFF';
           ctx.fillRect(px, py, sz, sz);
         } else if(ch === 'R'){
-          var pulse = 0.74 + 0.26 * Math.sin(time * 6 + r * 0.55 + c * 0.35);
+          var pulse = 0.88 + 0.12 * Math.sin(time * 6 + r * 0.55 + c * 0.35);
           ctx.globalAlpha = baseAlpha * pulse;
           ctx.fillStyle = layer.accentColor || '#FF0000';
           ctx.shadowColor = '#FF0000';
-          ctx.shadowBlur = 14;
+          ctx.shadowBlur = Math.min(14, Math.max(2, cell * 1.2));
           ctx.fillRect(px, py, sz, sz);
           ctx.shadowBlur = 0;
         }

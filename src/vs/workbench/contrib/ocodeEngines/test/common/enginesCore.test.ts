@@ -353,10 +353,21 @@ suite('O Code Embedded Engines - Blender 3D Core', () => {
 
 	test('builds the iconic extruded voxel O Code 3D logo with white cloud and crimson V emblem', () => {
 		const grid = getOCodeLogoGrid();
-		assert.strictEqual(grid.length, 13);
-		assert.ok(grid.every(row => row.length === 17));
+		assert.strictEqual(grid.length, 60);
+		assert.ok(grid.every(row => row.length === 88));
 		assert.ok(grid.some(row => row.includes('W')));
 		assert.ok(grid.some(row => row.includes('R')));
+
+		// Official O Code logo silhouette: pointed stepped white cloud peak, hollow ring,
+		// crimson stepped V arms and a forked twin-leg tail below the V vertex.
+		const filled = (row: string): number => row.split('').filter(ch => ch !== '.').length;
+		const redRuns = (row: string): number => (row.match(/R+/g) ?? []).length;
+		assert.ok(!grid[0].includes('R') && filled(grid[0]) > 0 && filled(grid[0]) < filled(grid[4]), 'cloud peak tapers upward');
+		assert.ok(!grid[59].includes('R') && filled(grid[59]) > filled(grid[0]), 'flat stepped cloud base');
+		assert.strictEqual(redRuns(grid[27]), 2, 'crimson V arms are separated by the hollow centre');
+		assert.strictEqual(redRuns(grid[51]), 2, 'crimson tail forks into two legs');
+		assert.strictEqual(redRuns(grid[52]), 2, 'forked tail legs reach the bottom');
+		assert.ok(!grid[58].includes('R') && filled(grid[58]) > 0, 'bottom rows are pure white cloud');
 
 		const logo = createOCode3DLogo();
 		const bounds = computeMeshBounds(logo);
@@ -383,8 +394,8 @@ suite('O Code Embedded Engines - Blender 3D Core', () => {
 			crimsonFaces: true,
 			emblemFaces: true,
 			cloudFaces: true,
-			width: 8.5,
-			height: 6.5,
+			width: 8.8,
+			height: 6,
 			depth: 1,
 		});
 	});
@@ -851,7 +862,7 @@ suite('O Code Embedded Engines - Studio HTML & Localization', () => {
 				deckSlides: 5,
 				templates: ['budgetRoi', 'launchDeck', 'launchSpec', 'meetingBrief'],
 			},
-			logoGridRows: 13,
+			logoGridRows: 60,
 			placeholderFree: true,
 		});
 	});

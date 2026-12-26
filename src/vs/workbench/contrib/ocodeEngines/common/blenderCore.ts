@@ -39,24 +39,74 @@ export const OCODE_LOGO_PALETTE = {
 } as const;
 
 /**
- * Pixel grid for the iconic O Code 3D logo: a white pixel cloud forming an "O"
- * ring with a crimson inner "V" emblem.
+ * Pixel grid for the official O Code 3D logo, sampled directly from the
+ * official 1024x1024 logo artwork (88x60 cells over the 619x424 logo bounds):
+ * a ceramic-white pixel cloud outline with a flat stepped base and a pointed
+ * stepped peak, enclosing a surgical-crimson stepped "V" whose vertex extends
+ * into a delicate forked twin-leg tail.
  * Legend: `.` empty, `W` white cloud voxel, `R` crimson emblem voxel.
  */
 export const OCODE_LOGO_GRID: readonly string[] = [
-	'...WWWWWWWWWWW...',
-	'.WWWWWWWWWWWWWWW.',
-	'WWWWWWWWWWWWWWWWW',
-	'WWWW.........WWWW',
-	'WWW...........WWW',
-	'WWW..R.....R..WWW',
-	'WWW..R.....R..WWW',
-	'WWW...R...R...WWW',
-	'WWW...RR.RR...WWW',
-	'.WWW...RRR...WWW.',
-	'..WWW...R...WWW..',
-	'...WWWWWWWWWWW...',
-	'.....WWWWWWW.....',
+	'.......................................WWWWWWWWWW.......................................',
+	'.......................................WWWWWWWWWW.......................................',
+	'.......................................WWWWWWWWWW.......................................',
+	'.......................................WWWWWWWWWW.......................................',
+	'................................WWWWWWWWWWWWWWWWWWWWWWWW................................',
+	'................................WWWWWWWWWWWWWWWWWWWWWWWW................................',
+	'................................WWWWWWWWWWWWWWWWWWWWWWWW................................',
+	'................................WWWWWWWWWWWWWWWWWWWWWWWW................................',
+	'...........................WWWWWWWWW................WWWWWWWWW...........................',
+	'...........................WWWWWWWWW................WWWWWWWWW...........................',
+	'...........................WWWWWWWWW................WWWWWWWWW...........................',
+	'...........................WWWWWWWWW................WWWWWWWWW...........................',
+	'.......................WWWWWWWW..........................WWWWWWWW.......................',
+	'.......................WWWWWWWW..........................WWWWWWWW.......................',
+	'.......................WWWWWWWW..........................WWWWWWWW.......................',
+	'.......................WWWWWWWW..........................WWWWWWWW.......................',
+	'.......................WWWW..................................WWWW.......................',
+	'....................WWWWWWW..................................WWWWWWW....................',
+	'....................WWWWWWW..................................WWWWWWW....................',
+	'....................WWWWWWW..................................WWWWWWW....................',
+	'....................WWWWWWW..................................WWWWWWW....................',
+	'....................WWWWW......................................WWWWW....................',
+	'....................WWWWW............................RRRRR.....WWWWW....................',
+	'....................WWWWW.....RRRRR..................RRRRR.....WWWWW....................',
+	'....................WWWWW.....RRRRR..................RRRRR.....WWWWW....................',
+	'...........WWWWWWWWWWWWWW.....RRRRR..................RRRRR.....WWWWWWWWWWWWWW...........',
+	'...........WWWWWWWWWWWWWW.....RRRRR..................RRRRR.....WWWWWWWWWWWWWW...........',
+	'...........WWWWWWWWWWWWWW.....RRRRRRRRR..........RRRRRRRRR.....WWWWWWWWWWWWWW...........',
+	'...........WWWWWWWWWWWWWW.....RRRRRRRRR..........RRRRRRRRR.....WWWWWWWWWWWWWW...........',
+	'.......WWWWWWWWWWWWWWWWWW.........RRRRR..........RRRRR.........WWWWWWWWWWWWWWWWWW.......',
+	'.......WWWWWW.....................RRRRR..........RRRRR.....................WWWWWW.......',
+	'.......WWWWWW.....................RRRRR..........RRRRR.....................WWWWWW.......',
+	'.......WWWWWW.....................RRRRRRRR....RRRRRRRR.....................WWWWWW.......',
+	'...WWWWWWWWWW.....................RRRRRRRRR...RRRRRRRR.....................WWWWWWWWWW...',
+	'...WWWWWWW........................RRRRRRRRR...RRRRRRRR........................WWWWWWW...',
+	'...WWWWWWW............................RRRRR...RRRR............................WWWWWWW...',
+	'...WWWWWWW............................RRRRR...RRRR............................WWWWWWW...',
+	'WWWWWWWWWW............................RRRRRRRRRRRR............................WWWWWWWWWW',
+	'WWWWWWW...............................RRRRRRRRRRRR...............................WWWWWWW',
+	'WWWWWWW...............................RRRRRRRRRRRR...............................WWWWWWW',
+	'WWWWWWW..................................RRRRRR..................................WWWWWWW',
+	'WWWWWWW..................................RRRRRR...................................WWWWWW',
+	'WWWWWWW..................................RRRRRR...................................WWWWWW',
+	'WWWWWWW..................................RRRRRR...................................WWWWWW',
+	'WWWWWWW....................................RR.....................................WWWWWW',
+	'WWWWWWW....................................RR.....................................WWWWWW',
+	'WWWWWWW...................................RRRR....................................WWWWWW',
+	'WWWWWWW...................................RR.RR..................................WWWWWWW',
+	'WWWWWWWWWWW.............................RRR..RRR..............................WWWWWWWWWW',
+	'...WWWWWWWW.............................RR....RR..............................WWWWWWW...',
+	'....WWWWWWW............................RRR....RRR.............................WWWWWWW...',
+	'....WWWWWWW............................RR.......R.............................WWWWWWW...',
+	'....WWWWWWWWWWW........................R........R........................WWWWWWWWWWWW...',
+	'.......WWWWWWWW..........................................................WWWWWWWW.......',
+	'.......WWWWWWWW..........................................................WWWWWWWW.......',
+	'.......WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW.......',
+	'........WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW.......',
+	'...........WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW...........',
+	'...........WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW...........',
+	'...........WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW...........',
 ];
 
 export function getOCodeLogoGrid(): readonly string[] {
@@ -473,12 +523,14 @@ function extractFacesByColor(mesh: IBlenderMesh, color: string): IBlenderMesh {
 }
 
 /**
- * Creates the iconic 3D extruded voxel O Code logo: a white pixel cloud "O"
- * ring with a crimson inner "V" emblem. Returns a single surface-extracted mesh
- * with per-face colors (`faceColors`).
+ * Creates the iconic 3D extruded voxel O Code logo: a ceramic-white pixel cloud
+ * outline with a pointed stepped peak enclosing a crimson stepped "V" with a
+ * forked twin-leg tail. The default 0.1 cell keeps the 88x60 grid at the same
+ * ~8.8 x 6.0 x 1.0 unit footprint as previous builds. Returns a single
+ * surface-extracted mesh with per-face colors (`faceColors`).
  */
 export function createOCode3DLogo(options?: { readonly cellSize?: number; readonly depth?: number }): IBlenderMesh {
-	const cellSize = options?.cellSize ?? 0.5;
+	const cellSize = options?.cellSize ?? 0.1;
 	const depth = options?.depth ?? 1.0;
 	return extrudeVoxelGrid(OCODE_LOGO_GRID, cellSize, depth);
 }
@@ -692,7 +744,7 @@ export function createOCodeLogoScene(): IBlenderScene {
 			createSceneObject('obj_ocode_cloud', 'O Code Cloud', 'ocode-logo', parts.cloud, [0, 3.35, 0], 'ocode_white'),
 			createSceneObject('obj_ocode_emblem', 'O Code V Emblem', 'ocode-logo', parts.emblem, [0, 3.35, 0], 'ocode_crimson'),
 		],
-		camera: { position: [6.8, 7.75, 10.8], target: [0, 3.35, 0], fov: 40 },
+		camera: { position: [4.55, 6.15, 10.75], target: [0, 3.35, 0], fov: 40 },
 	};
 }
 
