@@ -593,3 +593,106 @@ fn run_cli_handles_commands_and_errors() {
 
     let _ = fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn rpc_engines_libreoffice_writer_calc_impress() {
+    let server = RpcServer::new();
+    let budget = rpc(
+        &server,
+        r#"{"jsonrpc":"2.0","id":1,"method":"engines.libreoffice","params":{"prompt":"Q1 Launch Budget"}}"#,
+    );
+    let budget_result = budget.get("result").unwrap_or_else(|| panic!("missing result: {budget:?}"));
+    assert_eq!(budget_result.get("engine").and_then(JsonValue::as_str), Some("libreoffice"));
+    assert_eq!(budget_result.get("mode").and_then(JsonValue::as_str), Some("calc"));
+    assert_eq!(budget_result.get("primaryFile").and_then(JsonValue::as_str), Some("q1-launch-budget.fods"));
+    assert_eq!(budget_result.get("formulaCount").and_then(JsonValue::as_i64), Some(24));
+    assert_eq!(budget_result.get("errorCount").and_then(JsonValue::as_i64), Some(0));
+    let files = budget_result.get("files").unwrap();
+    let fods = files.get("q1-launch-budget.fods").and_then(JsonValue::as_str).unwrap();
+    assert!(fods.contains("office:mimetype=\"application/vnd.oasis.opendocument.spreadsheet\""));
+    assert!(fods.contains("table:formula=\"of:=SUM([.B2:.B5])\""));
+    assert!(fods.contains("office:value=\"708000\""));
+    let csv = files.get("q1-launch-budget.csv").and_then(JsonValue::as_str).unwrap();
+    assert!(csv.contains("\"$708,000.00\""));
+    let evaluated = budget_result.get("evaluated").unwrap();
+    assert_eq!(
+        evaluated.get("B6").and_then(|cell| cell.get("display")).and_then(JsonValue::as_str),
+        Some("$708,000.00")
+    );
+
+    let deck = rpc(
+        &server,
+        r#"{"jsonrpc":"2.0","id":2,"method":"engines.libreoffice","params":{"prompt":"O Code Launch Pitch Deck","mode":"impress"}}"#,
+    );
+    let deck_result = deck.get("result").unwrap();
+    assert_eq!(deck_result.get("engine").and_then(JsonValue::as_str), Some("libreoffice"));
+    assert_eq!(deck_result.get("mode").and_then(JsonValue::as_str), Some("impress"));
+    let deck_file = deck_result.get("primaryFile").and_then(JsonValue::as_str).unwrap();
+    assert!(deck_file.ends_with(".fodp"));
+    let fodp = deck_result.get("files").and_then(|files| files.get(deck_file)).and_then(JsonValue::as_str).unwrap();
+    assert!(fodp.contains("office:mimetype=\"application/vnd.oasis.opendocument.presentation\""));
+    assert_eq!(fodp.matches("<draw:page ").count(), 5);
+
+    let writer = rpc(
+        &server,
+        r#"{"jsonrpc":"2.0","id":3,"method":"engines.libreoffice","params":{"prompt":"Launch Specification","mode":"writer"}}"#,
+    );
+    let writer_result = writer.get("result").unwrap();
+    assert_eq!(writer_result.get("mode").and_then(JsonValue::as_str), Some("writer"));
+    let writer_file = writer_result.get("primaryFile").and_then(JsonValue::as_str).unwrap();
+    assert!(writer_file.ends_with(".fodt"));
+    let fodt = writer_result.get("files").and_then(|files| files.get(writer_file)).and_then(JsonValue::as_str).unwrap();
+    assert!(fodt.contains("office:mimetype=\"application/vnd.oasis.opendocument.text\""));
+    assert!(writer_result.get("files").and_then(|files| files.get("launch-specification.md")).is_some());
+
+    let tr = rpc(
+        &server,
+        r#"{"jsonrpc":"2.0","id":4,"method":"engines.libreoffice","params":{"prompt":"Üretim lansman bütçesi tablosu hazırla"}}"#,
+    );
+    let tr_result = tr.get("result").unwrap();
+    assert_eq!(tr_result.get("mode").and_then(JsonValue::as_str), Some("calc"));
+    let tr_file = tr_result.get("primaryFile").and_then(JsonValue::as_str).unwrap();
+    let tr_fods = tr_result.get("files").and_then(|files| files.get(tr_file)).and_then(JsonValue::as_str).unwrap();
+    assert!(tr_fods.contains("Çeyrek"));
+    assert!(tr_fods.contains("Gelir"));
+
+    let bad_mode = rpc(
+        &server,
+        r#"{"jsonrpc":"2.0","id":5,"method":"engines.libreoffice","params":{"prompt":"x","mode":"bogus"}}"#,
+    );
+    assert_eq!(rpc_error_code(&bad_mode), -32602);
+    let missing_prompt = rpc(
+        &server,
+        r#"{"jsonrpc":"2.0","id":6,"method":"engines.libreoffice","params":{}}"#,
+    );
+    assert_eq!(rpc_error_code(&missing_prompt), -32602);
+}
+
+#[test]
+fn cli_engine_libreoffice_supports_prompt_and_mode() {
+    let (code, out, _) = run_cli_vec(&["engine", "libreoffice", "--prompt", "Q1 Launch Budget"]);
+    assert_eq!(code, 0);
+    let payload = JsonValue::parse(out.trim()).unwrap();
+    assert_eq!(payload.get("engine").and_then(JsonValue::as_str), Some("libreoffice"));
+    assert_eq!(payload.get("mode").and_then(JsonValue::as_str), Some("calc"));
+    assert!(payload.get("files").and_then(|files| files.get("q1-launch-budget.fods")).is_some());
+
+    let (code, out, _) = run_cli_vec(&[
+        "engine", "libreoffice", "--prompt", "O Code Launch Pitch Deck", "--mode", "impress",
+    ]);
+    assert_eq!(code, 0);
+    let deck = JsonValue::parse(out.trim()).unwrap();
+    assert_eq!(deck.get("mode").and_then(JsonValue::as_str), Some("impress"));
+    assert!(deck.get("primaryFile").and_then(JsonValue::as_str).unwrap().ends_with(".fodp"));
+
+    let (code, out, _) = run_cli_vec(&[
+        "engine", "libreoffice", "--prompt", "Meeting Brief", "--mode", "writer",
+    ]);
+    assert_eq!(code, 0);
+    let brief = JsonValue::parse(out.trim()).unwrap();
+    assert_eq!(brief.get("mode").and_then(JsonValue::as_str), Some("writer"));
+
+    let (code, _, err) = run_cli_vec(&["engine", "libreoffice", "--prompt", "x", "--mode", "bogus"]);
+    assert_eq!(code, 2);
+    assert!(err.contains("invalid mode"));
+}

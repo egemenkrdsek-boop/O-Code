@@ -39,6 +39,7 @@ export const OCODE_RUST_CORE_METHODS = [
 	'engines.godot',
 	'engines.blender',
 	'engines.motion',
+	'engines.libreoffice',
 	'zdr.audit',
 ] as const;
 

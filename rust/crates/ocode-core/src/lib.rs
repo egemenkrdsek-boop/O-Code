@@ -322,6 +322,18 @@ impl RpcServer {
                 let prompt = require_string(params, "prompt")?;
                 Ok(ocode_engines::generate_motion(prompt).to_json())
             }
+            "engines.libreoffice" => {
+                let prompt = require_string(params, "prompt")?;
+                let mode = match optional_string(params, "mode")? {
+                    Some(raw) => Some(ocode_engines::OfficeMode::parse(raw).ok_or_else(|| {
+                        RpcError::invalid_params(format!(
+                            "invalid mode '{raw}'; expected writer, calc or impress"
+                        ))
+                    })?),
+                    None => None,
+                };
+                Ok(ocode_engines::generate_libreoffice(prompt, mode).to_json())
+            }
             "zdr.audit" => zdr_audit(params),
             _ => Err(RpcError::method_not_found(method)),
         }

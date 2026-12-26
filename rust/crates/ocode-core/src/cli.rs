@@ -6,7 +6,7 @@
 use crate::{titlecase_json, version_json};
 use ocode_analysis::{analyze, AnalysisMode};
 use ocode_brain::index_directory;
-use ocode_engines::{generate_blender, generate_motion, generate_tscn};
+use ocode_engines::{generate_blender, generate_libreoffice, generate_motion, generate_tscn, OfficeMode};
 use ocode_json::JsonValue;
 use ocode_swarm::{plan, SwarmMode};
 use ocode_titlecase::to_ocode_title_case;
@@ -107,12 +107,12 @@ USAGE:\n\
   ocode-core brain-index --path <dir>\n\
   ocode-core brain-search --path <dir> --query <query> [--limit <n>] [--context-pack] [--budget <chars>]\n\
   ocode-core swarm-plan --mode <orchestrator|subagent|swarm> --goal <text>\n\
-  ocode-core engine <godot|blender|motion> --prompt <text>\n\
+  ocode-core engine <godot|blender|motion|libreoffice> --prompt <text> [--mode <writer|calc|impress>]\n\
   ocode-core zdr-audit --path <dir>\n\
   ocode-core --rpc\n\n\
 RPC METHODS (--rpc, NDJSON JSON-RPC 2.0 over stdio):\n\
   ping, version, titlecase, analyze, brain.index, brain.search,\n\
-  swarm.plan, swarm.checkLocks, engines.godot, engines.blender, engines.motion, zdr.audit"
+  swarm.plan, swarm.checkLocks, engines.godot, engines.blender, engines.motion, engines.libreoffice, zdr.audit"
 }
 
 /// Runs the CLI dispatcher with `args` (excluding the program name).
@@ -238,11 +238,11 @@ fn run_swarm_plan(args: &[String], out: &mut dyn Write) -> Result<(), (i32, Stri
 }
 
 fn run_engine(args: &[String], out: &mut dyn Write) -> Result<(), (i32, String)> {
-    let parsed = parse_args(args, &["--prompt"], &[])?;
+    let parsed = parse_args(args, &["--prompt", "--mode"], &[])?;
     let Some(kind) = parsed.positional.first().map(String::as_str) else {
         return Err((
             2,
-            "usage: ocode-core engine <godot|blender|motion> --prompt <text>".to_owned(),
+            "usage: ocode-core engine <godot|blender|motion|libreoffice> --prompt <text> [--mode <writer|calc|impress>]".to_owned(),
         ));
     };
     let prompt = parsed
@@ -252,8 +252,17 @@ fn run_engine(args: &[String], out: &mut dyn Write) -> Result<(), (i32, String)>
         "godot" => generate_tscn(prompt).to_json(),
         "blender" => generate_blender(prompt).to_json(),
         "motion" => generate_motion(prompt).to_json(),
+        "libreoffice" => {
+            let mode = match parsed.value("--mode") {
+                Some(raw) => Some(OfficeMode::parse(raw).ok_or_else(|| {
+                    (2, format!("invalid mode '{raw}'; expected writer, calc or impress"))
+                })?),
+                None => None,
+            };
+            generate_libreoffice(prompt, mode).to_json()
+        }
         other => {
-            return Err((2, format!("unknown engine '{other}'; expected godot, blender or motion")));
+            return Err((2, format!("unknown engine '{other}'; expected godot, blender, motion or libreoffice")));
         }
     };
     write_json(out, &payload)

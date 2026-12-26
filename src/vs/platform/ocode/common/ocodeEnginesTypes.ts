@@ -4,8 +4,9 @@
  *--------------------------------------------------------------------------------------------*/
 
 /**
- * O Code - Shared contracts for the embedded creative engines:
- * Godot Engine Core, Blender 3D Core, and Motion Video Core (FFmpeg backend).
+ * O Code - Shared contracts for the embedded creative and office engines:
+ * Godot Engine Core, Blender 3D Core, Motion Video Core (FFmpeg backend), and
+ * LibreOffice Document Core (Writer, Calc & Impress OpenDocument pipeline).
  *
  * This module has zero Node-only imports so it is safe to use from the main
  * process, the desktop workbench, and pure unit tests. All processing happens
@@ -20,11 +21,11 @@ export const OCODE_ENGINES_IPC_CHANNEL = 'ocodeEngines';
 /** Relative path (under the user home directory) of O Code's private embedded runtime root. */
 export const OCODE_ENGINES_RUNTIME_DIR = '.o-code/engines';
 
-export type OCodeEngineKind = 'godot' | 'blender' | 'ffmpeg';
+export type OCodeEngineKind = 'godot' | 'blender' | 'ffmpeg' | 'libreoffice';
 
 export type OCodeEngineRuntimeSource = 'embedded' | 'system' | 'builtin-viewport';
 
-export type OCodeEnginesTabId = 'godot' | 'blender' | 'motion';
+export type OCodeEnginesTabId = 'godot' | 'blender' | 'motion' | 'libreoffice';
 
 export type OCodeEngineLogLevel = 'info' | 'warn' | 'error';
 
@@ -368,6 +369,80 @@ export interface IEvaluatedMotionFrame {
 	readonly frame: number;
 	readonly timeSeconds: number;
 	readonly layers: readonly IEvaluatedMotionLayerResult[];
+}
+
+//#endregion
+
+//#region LibreOffice Document Core types
+
+export type LibreOfficeAppMode = 'writer' | 'calc' | 'impress';
+
+export type LibreOfficeConvertFormat = 'pdf' | 'docx' | 'xlsx' | 'pptx' | 'odt' | 'ods' | 'odp';
+
+export interface ILibreOfficeWriterSection {
+	readonly heading: string;
+	readonly paragraphs: readonly string[];
+	readonly bullets?: readonly string[];
+	readonly callout?: string;
+}
+
+export interface ILibreOfficeDocument {
+	readonly title: string;
+	readonly subtitle: string;
+	readonly author: string;
+	readonly date: string;
+	readonly sections: readonly ILibreOfficeWriterSection[];
+	readonly summaryMetrics?: ReadonlyArray<{ readonly label: string; readonly value: string }>;
+}
+
+export interface ILibreOfficeSheetCell {
+	/** Raw cell text as authored by the user (may start with `=` for formulas). */
+	readonly raw: string;
+	/** Optional cached value; formulas are always re-evaluated live by the Calc engine. */
+	readonly value?: string | number;
+	readonly format?: 'text' | 'number' | 'currency' | 'percent';
+	readonly bold?: boolean;
+	readonly error?: string;
+}
+
+export interface ILibreOfficeSpreadsheet {
+	readonly name: string;
+	readonly columns: readonly string[];
+	readonly rows: number;
+	/** Sparse cell map keyed by A1-style reference (for example `B2`, `D7`). */
+	readonly cells: Record<string, ILibreOfficeSheetCell>;
+}
+
+export type LibreOfficeSlideLayout = 'title' | 'metrics' | 'two-column' | 'roadmap' | 'closing';
+
+export interface ILibreOfficeSlide {
+	readonly id: string;
+	readonly title: string;
+	readonly subtitle?: string;
+	readonly layout: LibreOfficeSlideLayout;
+	readonly bullets: readonly string[];
+	readonly metrics?: ReadonlyArray<{ readonly label: string; readonly value: string }>;
+	readonly footer?: string;
+}
+
+export interface ILibreOfficePresentation {
+	readonly title: string;
+	readonly author: string;
+	readonly aspectRatio: '16:9';
+	readonly slides: readonly ILibreOfficeSlide[];
+}
+
+export interface ILibreOfficeOfficeBundle {
+	readonly mode: LibreOfficeAppMode;
+	readonly slug: string;
+	readonly title: string;
+	readonly document?: ILibreOfficeDocument;
+	readonly spreadsheet?: ILibreOfficeSpreadsheet;
+	readonly presentation?: ILibreOfficePresentation;
+	/** Relative file name mapped to document contents (`.fodt` + `.md`, `.fods` + `.csv`, or `.fodp`). */
+	readonly files: Record<string, string>;
+	readonly primaryFile: string;
+	readonly summary: string;
 }
 
 //#endregion

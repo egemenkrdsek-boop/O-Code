@@ -4,9 +4,9 @@
  *--------------------------------------------------------------------------------------------*/
 
 /**
- * O Code - Main-process embedded creative engines runtime service.
+ * O Code - Main-process embedded creative and office engines runtime service.
  *
- * Manages O Code's private runtime root `~/.o-code/engines/{godot,blender,ffmpeg}/`,
+ * Manages O Code's private runtime root `~/.o-code/engines/{godot,blender,ffmpeg,libreoffice}/`,
  * detects embedded runtimes before falling back to system PATH binaries, executes
  * engine binaries directly with `spawn(..., { shell: false })` and a strict timeout
  * guard, and bootstraps official portable standalone runtimes locally without
@@ -33,7 +33,7 @@ import {
 	OCODE_ENGINES_RUNTIME_DIR,
 } from '../common/ocodeEnginesTypes.js';
 
-const ENGINE_KINDS: readonly OCodeEngineKind[] = ['godot', 'blender', 'ffmpeg'];
+const ENGINE_KINDS: readonly OCodeEngineKind[] = ['godot', 'blender', 'ffmpeg', 'libreoffice'];
 
 const MAX_CAPTURE_BYTES = 2 * 1024 * 1024;
 const DEFAULT_EXEC_TIMEOUT_MS = 30_000;
@@ -50,12 +50,16 @@ const TRUSTED_DOWNLOAD_HOSTS: ReadonlySet<string> = new Set([
 	'www.gyan.dev',
 	'johnvansickle.com',
 	'evermeet.cx',
+	'download.documentfoundation.org',
+	'downloadarchive.documentfoundation.org',
+	'appimages.libreitalia.org',
 ]);
 
 const ENGINE_LABELS: Record<OCodeEngineKind, string> = {
 	godot: 'Godot Engine 4',
 	blender: 'Blender 3D',
 	ffmpeg: 'FFmpeg',
+	libreoffice: 'LibreOffice Core',
 };
 
 type SupportedPlatform = 'win32-x64' | 'linux-x64' | 'darwin-arm64' | 'darwin-x64';
@@ -109,6 +113,16 @@ export function getOfficialEngineDownloadUrl(
 				default:
 					return 'https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz';
 			}
+		case 'libreoffice':
+			switch (target) {
+				case 'win32-x64':
+					return 'https://download.documentfoundation.org/libreoffice/portable/24.8.4/LibreOfficePortable_24.8.4_MultilingualStandard.paf.exe';
+				case 'darwin-arm64':
+				case 'darwin-x64':
+					return 'https://download.documentfoundation.org/libreoffice/stable/24.8.4/mac/aarch64/LibreOffice_24.8.4_MacOS_aarch64.dmg';
+				default:
+					return 'https://appimages.libreitalia.org/LibreOffice-still.standard-x86_64.AppImage';
+			}
 	}
 }
 
@@ -120,7 +134,7 @@ function toErrorMessage(error: unknown): string {
 }
 
 function isEngineKind(value: unknown): value is OCodeEngineKind {
-	return value === 'godot' || value === 'blender' || value === 'ffmpeg';
+	return value === 'godot' || value === 'blender' || value === 'ffmpeg' || value === 'libreoffice';
 }
 
 async function isFile(filePath: string): Promise<boolean> {
@@ -267,6 +281,10 @@ function executableNamesFor(kind: OCodeEngineKind, platformName: string = proces
 			return windows ? ['blender.exe', 'blender'] : ['blender', 'Blender'];
 		case 'ffmpeg':
 			return windows ? ['ffmpeg.exe', 'ffmpeg'] : ['ffmpeg'];
+		case 'libreoffice':
+			return windows
+				? ['soffice.com', 'soffice.exe', 'libreoffice.exe', 'LibreOfficePortable.exe']
+				: ['soffice', 'libreoffice', 'LibreOffice-still.standard-x86_64.AppImage'];
 	}
 }
 
@@ -281,7 +299,57 @@ function matchesEngineExecutable(kind: OCodeEngineKind, fileName: string, platfo
 	if (kind === 'blender') {
 		return lower === 'blender.exe' || lower === 'blender';
 	}
+	if (kind === 'libreoffice') {
+		return lower === 'soffice'
+			|| lower === 'soffice.exe'
+			|| lower === 'soffice.com'
+			|| lower === 'libreoffice'
+			|| lower === 'libreoffice.exe'
+			|| lower === 'libreofficeportable.exe'
+			|| (lower.startsWith('libreoffice') && lower.endsWith('.appimage'));
+	}
 	return lower === 'ffmpeg.exe' || lower === 'ffmpeg';
+}
+
+/** Standard system installation locations checked when no embedded runtime is found. */
+const SYSTEM_INSTALL_PATHS: Partial<Record<OCodeEngineKind, Partial<Record<'win32' | 'linux' | 'darwin', readonly string[]>>>> = {
+	libreoffice: {
+		win32: [
+			'C:\\Program Files\\LibreOffice\\program\\soffice.com',
+			'C:\\Program Files\\LibreOffice\\program\\soffice.exe',
+			'C:\\Program Files (x86)\\LibreOffice\\program\\soffice.exe',
+		],
+		linux: [
+			'/usr/bin/soffice',
+			'/usr/bin/libreoffice',
+			'/usr/lib/libreoffice/program/soffice',
+			'/snap/bin/libreoffice',
+		],
+		darwin: [
+			'/Applications/LibreOffice.app/Contents/MacOS/soffice',
+		],
+	},
+};
+
+function currentPlatformFamily(platformName: string = process.platform): 'win32' | 'linux' | 'darwin' {
+	if (platformName === 'win32') {
+		return 'win32';
+	}
+	if (platformName === 'darwin') {
+		return 'darwin';
+	}
+	return 'linux';
+}
+
+async function findSystemInstallPath(kind: OCodeEngineKind, platformName: string = process.platform): Promise<string | undefined> {
+	const family = currentPlatformFamily(platformName);
+	const candidates = SYSTEM_INSTALL_PATHS[kind]?.[family] ?? [];
+	for (const candidate of candidates) {
+		if (await isFile(candidate)) {
+			return candidate;
+		}
+	}
+	return undefined;
 }
 
 async function scanForExecutable(kind: OCodeEngineKind, rootDir: string, maxDepth = 4): Promise<string[]> {
@@ -348,6 +416,11 @@ function parseVersionText(kind: OCodeEngineKind, output: string): string {
 		const match = /Blender\s+([\w.+-]+)/i.exec(firstLine);
 		return match ? match[1] : firstLine.slice(0, 40);
 	}
+	if (kind === 'libreoffice') {
+		// Example: LibreOffice 24.8.4.2 420(Build:2)
+		const match = /LibreOffice\s+([\d.]+)/i.exec(firstLine);
+		return match ? match[1] : firstLine.slice(0, 40);
+	}
 	// Example: ffmpeg version 6.1.1-static ...
 	const match = /ffmpeg\s+version\s+([\w.+-]+)/i.exec(firstLine);
 	return match ? match[1] : firstLine.slice(0, 40);
@@ -359,6 +432,8 @@ function versionArgsFor(kind: OCodeEngineKind): readonly string[] {
 			return ['--version'];
 		case 'blender':
 			return ['--version'];
+		case 'libreoffice':
+			return ['--headless', '--version'];
 		case 'ffmpeg':
 			return ['-version'];
 	}
@@ -606,7 +681,21 @@ export class OCodeEngineProcessService implements IOCodeEngineProcessService {
 				runtimeDir,
 				executablePath: '',
 				version: '',
-				message: 'Portable Blender for macOS ships as a disk image (.dmg). Install Blender manually from blender.org or point ocode.engines.blenderPath to the installed Blender binary.',
+				message: kind === 'libreoffice'
+					? 'Portable LibreOffice for macOS ships as a disk image (.dmg). Install LibreOffice manually from libreoffice.org or point ocode.engines.libreofficePath to the installed soffice binary.'
+					: 'Portable Blender for macOS ships as a disk image (.dmg). Install Blender manually from blender.org or point ocode.engines.blenderPath to the installed Blender binary.',
+			};
+		}
+		if (lowerPath.endsWith('.paf.exe')) {
+			return {
+				kind,
+				success: false,
+				runtimeDir,
+				executablePath: '',
+				version: '',
+				message: kind === 'libreoffice'
+					? 'LibreOffice Portable for Windows ships as a self-extracting .paf.exe package. Run the portable extractor, extract it into ~/.o-code/engines/libreoffice/, or point ocode.engines.libreofficePath to soffice.com (for example C:\\Program Files\\LibreOffice\\program\\soffice.com).'
+					: 'This portable runtime ships as a self-extracting .paf.exe package. Run the portable extractor or configure the runtime path override.',
 			};
 		}
 
@@ -721,6 +810,21 @@ export class OCodeEngineProcessService implements IOCodeEngineProcessService {
 			};
 		}
 
+		const systemInstallPath = await findSystemInstallPath(kind);
+		if (systemInstallPath) {
+			const version = await this.getEngineVersion(kind, systemInstallPath);
+			return {
+				kind,
+				available: true,
+				source: 'system',
+				executablePath: systemInstallPath,
+				version,
+				runtimeDir,
+				downloadUrl,
+				notes: 'Detected at standard system install location',
+			};
+		}
+
 		return {
 			kind,
 			available: false,
@@ -731,7 +835,9 @@ export class OCodeEngineProcessService implements IOCodeEngineProcessService {
 			downloadUrl,
 			notes: kind === 'ffmpeg'
 				? 'Motion Video Core renders in the built-in viewport; install FFmpeg for .mp4 export.'
-				: 'Built-in interactive viewport is ready; install the portable runtime for headless execution.',
+				: kind === 'libreoffice'
+					? 'Built-in Writer, Calc & Impress OpenDocument viewport is ready; install LibreOffice for headless PDF/DOCX/XLSX/PPTX conversion.'
+					: 'Built-in interactive viewport is ready; install the portable runtime for headless execution.',
 		};
 	}
 
@@ -765,8 +871,11 @@ export function createOCodeEngineProcessService(runtimeRoot?: string): OCodeEngi
 export const OCodeEngineProcessInternals = {
 	resolveSupportedPlatform,
 	findInPath,
+	findSystemInstallPath,
 	parseVersionText,
 	executableNamesFor,
+	matchesEngineExecutable,
+	versionArgsFor,
 	scanForExecutable,
 	validateTrustedDownloadUrl,
 };

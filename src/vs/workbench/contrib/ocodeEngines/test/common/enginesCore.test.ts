@@ -62,7 +62,23 @@ import {
 	serializeTscn,
 } from '../../common/godotCore.js';
 import { renderEnginesLauncherHtml, renderEnginesStudioHtml, isTurkishLanguage } from '../../browser/enginesStudioHtml.js';
-import { GodotProjectTemplate, IMotionComposition, IMotionLayer } from '../../../../../platform/ocode/common/ocodeEnginesTypes.js';
+import {
+	detectOfficeMode,
+	evaluateSpreadsheet,
+	generateOfficeFromPrompt,
+	getDefaultPresentation,
+	getDefaultSpreadsheet,
+	getDefaultWriterDocument,
+	serializeCsv,
+	serializeFodp,
+	serializeFods,
+	serializeFodt,
+	serializeWriterMarkdown,
+	slugifyOfficePrompt,
+	toOpenFormula,
+} from '../../common/libreofficeCore.js';
+import { getOfficialEngineDownloadUrl, OCodeEngineProcessInternals } from '../../../../../platform/ocode/node/ocodeEngineProcessService.js';
+import { GodotProjectTemplate, ILibreOfficeOfficeBundle, IMotionComposition, IMotionLayer } from '../../../../../platform/ocode/common/ocodeEnginesTypes.js';
 
 function assertFiniteVec(values: readonly number[], label: string): void {
 	assert.ok(values.every(value => Number.isFinite(value)), `${label} must be finite`);
@@ -70,6 +86,37 @@ function assertFiniteVec(values: readonly number[], label: string): void {
 
 function approx(actual: number, expected: number, epsilon = 1e-6): void {
 	assert.ok(Math.abs(actual - expected) <= epsilon, `Expected ${actual} to be within ${epsilon} of ${expected}`);
+}
+
+function assertWellFormedXml(xml: string): void {
+	const stack: string[] = [];
+	let index = 0;
+	while (index < xml.length) {
+		const open = xml.indexOf('<', index);
+		if (open < 0) {
+			break;
+		}
+		const close = xml.indexOf('>', open);
+		assert.ok(close > open, 'unterminated XML tag');
+		const inner = xml.slice(open + 1, close);
+		index = close + 1;
+		if (inner.startsWith('?') || inner.startsWith('!')) {
+			continue;
+		}
+		if (inner.startsWith('/')) {
+			const name = inner.slice(1).trim();
+			assert.strictEqual(stack.pop(), name, 'mismatched XML closing tag');
+			continue;
+		}
+		const selfClosing = inner.endsWith('/');
+		const body = selfClosing ? inner.slice(0, -1) : inner;
+		const nameMatch = /^[^\s]+/.exec(body);
+		assert.ok(nameMatch, 'XML tag must have a name');
+		if (!selfClosing) {
+			stack.push(nameMatch[0]);
+		}
+	}
+	assert.deepStrictEqual(stack, [], 'XML must be well-formed with no unclosed tags');
 }
 
 function extractMainScript(html: string): string {
@@ -735,21 +782,37 @@ suite('O Code Embedded Engines - Studio HTML & Localization', () => {
 		assert.ok(dataMatch);
 		const data = JSON.parse(dataMatch[1]);
 
+		const forbiddenBluePurple = /#(?:0000ff|1e90ff|6366f1|8b5cf6|7c3aed|3b82f6|007acc|0078d4|3794ff|569cd6|0e639c|1177bb|0098ff|1f6feb|6f42c1|8250df)/i;
+		const brandPattern = /\bVS\s+Code\b|\bVisual\s+Studio\s+Code\b|\bCode\s*-\s*OSS\b/i;
 		const summary = {
-			enTitle: enHtml.includes('O Code Creative Engines Studio'),
-			enTabs: ['Godot Engine Core', 'Blender 3D Core', 'Motion Video Core'].every(label => enHtml.includes(label)),
-			trTitle: trHtml.includes('O Code Yaratıcı Çekirdek Stüdyosu'),
-			trTabs: ['Godot Oyun Çekirdeği', 'Blender 3B Çekirdeği', 'Motion Devinim Çekirdeği'].every(label => trHtml.includes(label)),
+			enTitle: enHtml.includes('O Code Creative &amp; Office Engines Studio'),
+			enTabs: ['Godot Engine Core', 'Blender 3D Core', 'Motion Video Core', 'LibreOffice Document Core'].every(label => enHtml.includes(label)),
+			trTitle: trHtml.includes('O Code Yaratıcı ve Ofis Çekirdekleri Stüdyosu'),
+			trTabs: ['Godot Oyun Çekirdeği', 'Blender 3B Çekirdeği', 'Motion Devinim Çekirdeği', 'LibreOffice Belge Çekirdeği'].every(label => trHtml.includes(label)),
+			twoRowHeader: enHtml.includes('topbar-row-1') && enHtml.includes('topbar-row-2') && trHtml.includes('topbar-row-1') && trHtml.includes('topbar-row-2'),
+			fourRuntimePills: ['pill-godot', 'pill-blender', 'pill-ffmpeg', 'pill-libreoffice'].every(id => enHtml.includes(`id="${id}"`)),
 			trLauncherTitle: trLauncher.includes('O Code Çekirdekleri'),
 			enLauncherTitle: enLauncher.includes('O Code Engines'),
+			launcherOfficeCard: enLauncher.includes('LibreOffice Document Core') && enLauncher.includes('Open LibreOffice Core') && trLauncher.includes('LibreOffice Belge Çekirdeği') && trLauncher.includes('LibreOffice Çekirdeğini Aç'),
 			csp: enHtml.includes("default-src 'none'; script-src 'unsafe-inline'"),
 			noExternalScript: !/<script[^>]+src=/.test(enHtml) && !/<link[^>]+href=/.test(enHtml),
-			noBluePurple: !/#(?:0000ff|1e90ff|6366f1|8b5cf6|7c3aed|3b82f6)/i.test(enHtml),
+			noBluePurple: !forbiddenBluePurple.test(enHtml) && !forbiddenBluePurple.test(trHtml) && !forbiddenBluePurple.test(enLauncher) && !forbiddenBluePurple.test(trLauncher),
+			noBrandMentions: !brandPattern.test(enHtml) && !brandPattern.test(trHtml) && !brandPattern.test(enLauncher) && !brandPattern.test(trLauncher) && !brandPattern.test(JSON.stringify(data.strings)),
 			hasRecorder: studioScript.includes('canvas.captureStream') && studioScript.includes('MediaRecorder') && studioScript.includes('acquireVsCodeApi'),
-			hasThreeCanvases: ['godotCanvas', 'blenderCanvas', 'motionCanvas'].every(id => enHtml.includes(`id="${id}"`)),
+			hasCanvases: ['godotCanvas', 'blenderCanvas', 'motionCanvas', 'officeSlideCanvas'].every(id => enHtml.includes(`id="${id}"`)),
+			hasOfficeShell: ['panel-libreoffice', 'officeFxInput', 'officeSheetTable', 'officeWriterPaper', 'officeSlideCanvas', 'officeOutlineList', 'officeInspectorCalc', 'officeInspectorImpress', 'btnOfficeWrite', 'btnOfficeConvertPdf', 'btnOfficeConvertNative', 'btnOfficeInstall'].every(id => enHtml.includes(`id="${id}"`)),
+			hasOfficeScriptEngine: studioScript.includes('function officeEvaluateSheet') && studioScript.includes('function officeParseFormula') && studioScript.includes('function renderOfficeImpressSlide') && studioScript.includes('function bindOfficeEvents'),
 			embeddedGodotNodes: data.godot.scene.nodes.length > 30,
 			embeddedLogoObjects: data.blender.scene.objects.length === 2,
 			embeddedPresets: data.motion.presets.map((preset: IMotionComposition) => preset.id),
+			embeddedOffice: {
+				mode: data.office.mode,
+				slug: data.office.slug,
+				writerSections: data.office.writer.sections.length,
+				calcFormulas: (Object.values(data.office.calc.cells) as Array<{ readonly raw?: string }>).filter(cell => (cell.raw ?? '').startsWith('=')).length,
+				deckSlides: data.office.impress.slides.length,
+				templates: Object.keys(data.office.templates).sort(),
+			},
 			logoGridRows: data.logoGrid.length,
 			placeholderFree: !enHtml.includes('PLACEHOLDER') && !studioScript.includes('STUDIO_APP_BEGIN'),
 		};
@@ -759,18 +822,494 @@ suite('O Code Embedded Engines - Studio HTML & Localization', () => {
 			enTabs: true,
 			trTitle: true,
 			trTabs: true,
+			twoRowHeader: true,
+			fourRuntimePills: true,
 			trLauncherTitle: true,
 			enLauncherTitle: true,
+			launcherOfficeCard: true,
 			csp: true,
 			noExternalScript: true,
 			noBluePurple: true,
+			noBrandMentions: true,
 			hasRecorder: true,
-			hasThreeCanvases: true,
+			hasCanvases: true,
+			hasOfficeShell: true,
+			hasOfficeScriptEngine: true,
 			embeddedGodotNodes: true,
 			embeddedLogoObjects: true,
 			embeddedPresets: ['o-code-launch-reel', 'ai-code-walkthrough', 'vertical-shorts-promo'],
+			embeddedOffice: {
+				mode: 'writer',
+				slug: 'o-code-launch-spec',
+				writerSections: 4,
+				calcFormulas: 24,
+				deckSlides: 5,
+				templates: ['budgetRoi', 'launchDeck', 'launchSpec', 'meetingBrief'],
+			},
 			logoGridRows: 13,
 			placeholderFree: true,
+		});
+	});
+});
+
+suite('O Code Embedded Engines - LibreOffice Document Core', () => {
+
+	const cell = (raw: string): { readonly raw: string } => ({ raw });
+
+	test('evaluates live Calc formulas, ranges, precedence, functions and error guards', () => {
+		const evaluation = evaluateSpreadsheet({
+			name: 'Formula Test',
+			columns: ['A', 'B', 'C', 'D'],
+			rows: 12,
+			cells: {
+				B2: cell('10'),
+				B3: cell('20'),
+				B4: cell('30'),
+				B5: cell('=SUM(B2:B4)'),
+				B6: cell('=AVG(B2:B4)'),
+				B7: cell('=AVERAGE(B2:B4)'),
+				B8: cell('=MIN(B2:B4)'),
+				B9: cell('=MAX(B2:B4)'),
+				B10: cell('=COUNT(B2:B4)'),
+				B11: cell('=ROUND(B6/3, 1)'),
+				B12: cell('=ABS(0-B8)'),
+				C2: cell('=B5-B2'),
+				C3: cell('=B5/0'),
+				C4: cell('=UNKNOWN(B2)'),
+				C5: cell('=SUM('),
+				C6: cell('=IF(B2<B3, 1, 0)'),
+				C7: cell('=IF(B2>B3, "Yes", "No")'),
+				C8: cell('=(B2+B3)*2/4'),
+				C9: cell('=-(B2+B3)+100'),
+				D2: cell('=E2'),
+				E2: cell('=D2'),
+			},
+		});
+
+		const summary: Record<string, string> = {};
+		for (const key of ['B5', 'B6', 'B7', 'B8', 'B9', 'B10', 'B11', 'B12', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7', 'C8', 'C9', 'D2', 'E2']) {
+			summary[key] = evaluation.evaluated[key].display;
+		}
+		assert.deepStrictEqual({
+			values: summary,
+			formulaCount: evaluation.formulaCount,
+			errorCount: evaluation.errorCount,
+			divByZero: evaluation.evaluated.C3.error,
+			cycle: evaluation.evaluated.D2.error,
+			syntax: evaluation.evaluated.C5.error,
+		}, {
+			values: {
+				B5: '60', B6: '20', B7: '20', B8: '10', B9: '30', B10: '3', B11: '6.7', B12: '10',
+				C2: '50', C3: '#DIV/0!', C4: '#ERROR!', C5: '#ERROR!', C6: '1', C7: 'No', C8: '15', C9: '70',
+				D2: '#CYCLE!', E2: '#CYCLE!',
+			},
+			formulaCount: 18,
+			errorCount: 5,
+			divByZero: '#DIV/0!',
+			cycle: '#CYCLE!',
+			syntax: '#ERROR!',
+		});
+	});
+
+	test('provides a flagship Q1-Q4 budget preset with live formulas and clean formatting', () => {
+		const sheet = getDefaultSpreadsheet();
+		const evaluation = evaluateSpreadsheet(sheet);
+		const display = (ref: string) => evaluation.evaluated[ref]?.display;
+		const summary = {
+			name: sheet.name,
+			columns: sheet.columns,
+			rows: sheet.rows,
+			d2: display('D2'),
+			e2: display('E2'),
+			b6: display('B6'),
+			c6: display('C6'),
+			d6: display('D6'),
+			e6: display('E6'),
+			b7: display('B7'),
+			e7: display('E7'),
+			b8: display('B8'),
+			c8: display('C8'),
+			b9: display('B9'),
+			e9: display('E9'),
+			formulaCount: evaluation.formulaCount,
+			errorCount: evaluation.errorCount,
+			formulas: {
+				b6: sheet.cells.B6.raw,
+				b7: sheet.cells.B7.raw,
+				d2: sheet.cells.D2.raw,
+				e2: sheet.cells.E2.raw,
+			},
+			trColumns: getDefaultSpreadsheet(true).columns,
+		};
+		assert.deepStrictEqual(summary, {
+			name: 'O Code Q1-Q4 Production Launch Budget',
+			columns: ['Quarter', 'Revenue', 'Cost', 'Gross Profit', 'Margin %'],
+			rows: 9,
+			d2: '$66,000.00',
+			e2: '55%',
+			b6: '$905,000.00',
+			c6: '$364,000.00',
+			d6: '$541,000.00',
+			e6: '59.78%',
+			b7: '$226,250.00',
+			e7: '58.8%',
+			b8: '$340,000.00',
+			c8: '$54,000.00',
+			b9: '$75,417.00',
+			e9: '4',
+			formulaCount: 24,
+			errorCount: 0,
+			formulas: {
+				b6: '=SUM(B2:B5)',
+				b7: '=AVG(B2:B5)',
+				d2: '=B2-C2',
+				e2: '=(D2/B2)*100',
+			},
+			trColumns: ['Çeyrek', 'Gelir', 'Maliyet', 'Brüt Kâr', 'Marj %'],
+		});
+
+		// Edited raw values always win over stale cached values sent from the live webview editor.
+		const editedSheet = {
+			...sheet,
+			cells: { ...sheet.cells, B2: { raw: '200000', value: 120000, format: 'currency' as const } },
+		};
+		const editedEval = evaluateSpreadsheet(editedSheet);
+		assert.deepStrictEqual({
+			b2: editedEval.evaluated.B2.display,
+			d2: editedEval.evaluated.D2.display,
+			e2: editedEval.evaluated.E2.display,
+			b6: editedEval.evaluated.B6.display,
+		}, {
+			b2: '$200,000.00',
+			d2: '$146,000.00',
+			e2: '73%',
+			b6: '$985,000.00',
+		});
+	});
+
+	test('serializes FODS with OpenFormula and evaluated values plus RFC 4180 CSV', () => {
+		const sheet = getDefaultSpreadsheet();
+		const fods = serializeFods(sheet);
+		assertWellFormedXml(fods);
+		const csv = serializeCsv(sheet);
+		const csvLines = csv.split('\r\n');
+		assert.deepStrictEqual({
+			startsWithXml: fods.startsWith('<?xml version="1.0" encoding="UTF-8"?>'),
+			mimetype: fods.includes('office:mimetype="application/vnd.oasis.opendocument.spreadsheet"'),
+			odfVersion: fods.includes('office:version="1.2"'),
+			hasSumFormula: fods.includes('table:formula="of:=SUM([.B2:.B5])"'),
+			hasAvgFormula: fods.includes('table:formula="of:=AVG([.B2:.B5])"'),
+			hasMarginFormula: fods.includes('table:formula="of:=([.D2]/[.B2])*100"'),
+			hasCachedValue: fods.includes('office:value="905000"'),
+			hasFloatType: fods.includes('office:value-type="float"'),
+			hasCurrencyStyle: fods.includes('style:name="NCurrency"') && fods.includes('number:currency-symbol'),
+			csvHeader: csvLines[0],
+			csvRow2: csvLines[1],
+			csvTotal: csvLines[5],
+			csvRunRate: csvLines[8],
+			csvCrlf: csv.endsWith('\r\n'),
+			openFormulaIf: toOpenFormula('=IF(D2>0,"Yes","No")'),
+			openFormulaRange: toOpenFormula('=SUM(B2:B5)'),
+			openFormulaRejectsLiteral: toOpenFormula('B2+B3'),
+		}, {
+			startsWithXml: true,
+			mimetype: true,
+			odfVersion: true,
+			hasSumFormula: true,
+			hasAvgFormula: true,
+			hasMarginFormula: true,
+			hasCachedValue: true,
+			hasFloatType: true,
+			hasCurrencyStyle: true,
+			csvHeader: 'Quarter,Revenue,Cost,Gross Profit,Margin %',
+			csvRow2: 'Q1 Launch,"$120,000.00","$54,000.00","$66,000.00",55%',
+			csvTotal: 'Total,"$905,000.00","$364,000.00","$541,000.00",59.78%',
+			csvRunRate: 'Monthly Run-Rate,"$75,417.00","$30,333.00","$45,083.00",4',
+			csvCrlf: true,
+			openFormulaIf: 'of:=IF([.D2]>0;"Yes";"No")',
+			openFormulaRange: 'of:=SUM([.B2:.B5])',
+			openFormulaRejectsLiteral: undefined,
+		});
+
+		const escapedCsv = serializeCsv({
+			name: 'Escape Test',
+			columns: ['Label', 'Value'],
+			rows: 2,
+			cells: { A2: cell('He said "Hi", then left'), B2: cell('42') },
+		});
+		assert.strictEqual(escapedCsv, 'Label,Value\r\n"He said ""Hi"", then left",42\r\n');
+	});
+
+	test('serializes valid ODF 1.2 Flat Writer FODT and Markdown with XML escaping', () => {
+		const doc = getDefaultWriterDocument();
+		const fodt = serializeFodt(doc);
+		assertWellFormedXml(fodt);
+		const markdown = serializeWriterMarkdown(doc);
+		const trDoc = getDefaultWriterDocument(true);
+		const trFodt = serializeFodt(trDoc);
+		assertWellFormedXml(trFodt);
+
+		const escapedDoc = {
+			title: 'A & B <C> "D"',
+			subtitle: '',
+			author: "O'Code",
+			date: '2026-12-26',
+			sections: [{ heading: 'H & <I>', paragraphs: ['x < y && y > z'], bullets: ['<tag>'], callout: 'a "quote" & more' }],
+		};
+		const escapedFodt = serializeFodt(escapedDoc);
+		assertWellFormedXml(escapedFodt);
+
+		assert.deepStrictEqual({
+			startsWithXml: fodt.startsWith('<?xml version="1.0" encoding="UTF-8"?>'),
+			mimetype: fodt.includes('office:mimetype="application/vnd.oasis.opendocument.text"'),
+			odfVersion: fodt.includes('office:version="1.2"'),
+			title: fodt.includes('<text:h text:outline-level="1" text:style-name="Title">O Code 1.152.0 Production Launch Specification</text:h>'),
+			metricsTable: fodt.includes('table:name="SummaryMetrics"') && fodt.includes('table:number-columns-repeated="4"'),
+			crimsonHeading: fodt.includes('fo:color="#FF0000"'),
+			crimsonAccentBorder: fodt.includes('fo:border-left="0.12cm solid #FF0000"'),
+			blackPage: fodt.includes('fo:background-color="#000000"'),
+			bulletList: fodt.includes('<text:list text:style-name="L1">') && fodt.includes('text:bullet-char="\u2022"'),
+			calloutStyle: fodt.includes('text:style-name="Callout"'),
+			noSniffBrand: !/\bVS\s+Code\b|\bVisual\s+Studio\s+Code\b/i.test(fodt) && !/\bVS\s+Code\b|\bVisual\s+Studio\s+Code\b/i.test(trFodt),
+			escapedTitle: escapedFodt.includes('A &amp; B &lt;C&gt; &quot;D&quot;'),
+			escapedParagraph: escapedFodt.includes('x &lt; y &amp;&amp; y &gt; z'),
+			escapedBullet: escapedFodt.includes('&lt;tag&gt;'),
+			escapedAuthor: escapedFodt.includes('O&apos;Code'),
+			markdown: {
+				title: markdown.startsWith('# O Code 1.152.0 Production Launch Specification\n'),
+				metricsRow: markdown.includes('| Release Version | 1.152.0 |'),
+				heading: markdown.includes('## Executive Summary'),
+				bullet: markdown.includes('- Rust Core Engine with #![forbid(unsafe_code)] and zero external crates'),
+				callout: markdown.includes('> Zero Data Retention is the default'),
+			},
+		}, {
+			startsWithXml: true,
+			mimetype: true,
+			odfVersion: true,
+			title: true,
+			metricsTable: true,
+			crimsonHeading: true,
+			crimsonAccentBorder: true,
+			blackPage: true,
+			bulletList: true,
+			calloutStyle: true,
+			noSniffBrand: true,
+			escapedTitle: true,
+			escapedParagraph: true,
+			escapedBullet: true,
+			escapedAuthor: true,
+			markdown: {
+				title: true,
+				metricsRow: true,
+				heading: true,
+				bullet: true,
+				callout: true,
+			},
+		});
+	});
+
+	test('serializes valid 16:9 ODF 1.2 Flat Impress FODP with O Code palette and five layouts', () => {
+		const deck = getDefaultPresentation();
+		const fodp = serializeFodp(deck);
+		assertWellFormedXml(fodp);
+		const trDeck = getDefaultPresentation(true);
+		const trFodp = serializeFodp(trDeck);
+		assertWellFormedXml(trFodp);
+		const brandPattern = /\bVS\s+Code\b|\bVisual\s+Studio\s+Code\b/i;
+
+		assert.deepStrictEqual({
+			title: deck.title,
+			aspectRatio: deck.aspectRatio,
+			slides: deck.slides.map(slide => `${slide.id}:${slide.layout}`),
+			startsWithXml: fodp.startsWith('<?xml version="1.0" encoding="UTF-8"?>'),
+			mimetype: fodp.includes('office:mimetype="application/vnd.oasis.opendocument.presentation"'),
+			odfVersion: fodp.includes('office:version="1.2"'),
+			wide16x9: fodp.includes('fo:page-width="28cm"') && fodp.includes('fo:page-height="15.75cm"') && fodp.includes('style:print-orientation="landscape"'),
+			pitchBlackBackground: fodp.includes('draw:fill-color="#000000"'),
+			whiteHeadings: fodp.includes('fo:color="#FFFFFF"'),
+			crimsonAccents: fodp.includes('draw:fill-color="#FF0000"') && fodp.includes('fo:color="#FF0000"'),
+			fivePages: (fodp.match(/<draw:page /g) ?? []).length,
+			layoutStyles: ['P_CoverTitle', 'P_MetricValue', 'P_RoadmapStep', 'P_CoverTitleCenter', 'P_Bullet'].every(style => fodp.includes(`text:style-name="${style}"`)),
+			metricCards: fodp.includes('draw:style-name="grCard"') && fodp.includes('draw:style-name="grAccent"'),
+			footerPresent: fodp.includes('text:style-name="P_Footer"'),
+			trTitlePresent: trFodp.includes('O Code Üretim Lansman Sunumu'),
+			noBrand: !brandPattern.test(fodp) && !brandPattern.test(trFodp),
+		}, {
+			title: 'O Code Production Launch Deck',
+			aspectRatio: '16:9',
+			slides: ['slide-1:title', 'slide-2:metrics', 'slide-3:two-column', 'slide-4:roadmap', 'slide-5:closing'],
+			startsWithXml: true,
+			mimetype: true,
+			odfVersion: true,
+			wide16x9: true,
+			pitchBlackBackground: true,
+			whiteHeadings: true,
+			crimsonAccents: true,
+			fivePages: 5,
+			layoutStyles: true,
+			metricCards: true,
+			footerPresent: true,
+			trTitlePresent: true,
+			noBrand: true,
+		});
+	});
+
+	test('generates deterministic bilingual office bundles from natural-language prompts', () => {
+		assert.strictEqual(detectOfficeMode('Q1 Launch Budget'), 'calc');
+		assert.strictEqual(detectOfficeMode('O Code Launch Pitch Deck'), 'impress');
+		assert.strictEqual(detectOfficeMode('Production Launch Specification'), 'writer');
+		assert.strictEqual(slugifyOfficePrompt('Q1 Launch Budget'), 'q1-launch-budget');
+		assert.strictEqual(slugifyOfficePrompt('Üretim lansman bütçesi hazırla'), 'uretim-lansman-butcesi-hazirla');
+
+		const calcA = generateOfficeFromPrompt('Q1 Launch Budget with 250000 revenue and 110000 cost');
+		const calcB = generateOfficeFromPrompt('Q1 Launch Budget with 250000 revenue and 110000 cost');
+		assert.deepStrictEqual(calcA, calcB);
+		const calcEval = evaluateSpreadsheet(calcA.spreadsheet!);
+
+		const deck = generateOfficeFromPrompt('O Code Launch Pitch Deck');
+		const writer = generateOfficeFromPrompt('Write a production launch specification with metrics 42');
+		const trCalc = generateOfficeFromPrompt('Üretim lansman bütçesi tablosu hazırla');
+		const trDeck = generateOfficeFromPrompt('Lansman sunumu hazırla');
+		const trWriter = generateOfficeFromPrompt('Toplantı raporu yaz');
+		const forced = generateOfficeFromPrompt('Anything', 'impress');
+		const empty = generateOfficeFromPrompt('');
+
+		const summarize = (bundle: ILibreOfficeOfficeBundle) => ({
+			mode: bundle.mode,
+			slug: bundle.slug,
+			title: bundle.title,
+			primaryFile: bundle.primaryFile,
+			files: Object.keys(bundle.files).sort(),
+			xmlValid: Object.values(bundle.files).filter(content => content.startsWith('<?xml')).every(content => {
+				try {
+					assertWellFormedXml(content);
+					return true;
+				} catch {
+					return false;
+				}
+			}),
+		});
+
+		assert.deepStrictEqual({
+			calc: summarize(calcA),
+			calcValues: {
+				b6: calcEval.evaluated.B6?.display,
+				e2: calcEval.evaluated.E2?.display,
+				formulaCount: calcEval.formulaCount,
+				errorCount: calcEval.errorCount,
+			},
+			calcSummaryMentions: calcA.summary.includes('24 live formulas'),
+			deck: summarize(deck),
+			deckSlides: deck.presentation!.slides.length,
+			writer: summarize(writer),
+			writerMetrics: writer.document!.summaryMetrics?.map(metric => metric.value),
+			trCalc: { mode: trCalc.mode, slug: trCalc.slug, files: Object.keys(trCalc.files).sort(), hasCeyrek: trCalc.files[trCalc.primaryFile].includes('Çeyrek') && trCalc.files[trCalc.primaryFile].includes('Gelir') },
+			trDeck: { mode: trDeck.mode, files: Object.keys(trDeck.files), hasTurkishSlide: trDeck.files[trDeck.primaryFile].includes('Temel Ölçütler') },
+			trWriter: { mode: trWriter.mode, files: Object.keys(trWriter.files).sort(), hasTurkishOverview: trWriter.files[trWriter.primaryFile].includes('Genel Bakış') },
+			forced: { mode: forced.mode, primaryFile: forced.primaryFile.endsWith('.fodp') },
+			empty: { mode: empty.mode, primaryFile: empty.primaryFile.endsWith('.fodt'), title: empty.title },
+		}, {
+			calc: {
+				mode: 'calc',
+				slug: 'q1-launch-budget-with-250000-revenue-and',
+				title: 'Q1 Launch Budget with 250000 Revenue and 110000 Cost',
+				primaryFile: 'q1-launch-budget-with-250000-revenue-and.fods',
+				files: ['q1-launch-budget-with-250000-revenue-and.csv', 'q1-launch-budget-with-250000-revenue-and.fods'],
+				xmlValid: true,
+			},
+			calcValues: {
+				b6: '$1,475,000.00',
+				e2: '56%',
+				formulaCount: 24,
+				errorCount: 0,
+			},
+			calcSummaryMentions: true,
+			deck: {
+				mode: 'impress',
+				slug: 'o-code-launch-pitch-deck',
+				title: 'O Code Launch Pitch Deck',
+				primaryFile: 'o-code-launch-pitch-deck.fodp',
+				files: ['o-code-launch-pitch-deck.fodp'],
+				xmlValid: true,
+			},
+			deckSlides: 5,
+			writer: {
+				mode: 'writer',
+				slug: 'write-a-production-launch-specification',
+				title: 'Production Launch Specification with Metrics 42',
+				primaryFile: 'write-a-production-launch-specification.fodt',
+				files: ['write-a-production-launch-specification.fodt', 'write-a-production-launch-specification.md'],
+				xmlValid: true,
+			},
+			writerMetrics: ['42'],
+			trCalc: {
+				mode: 'calc',
+				slug: 'uretim-lansman-butcesi-tablosu-hazirla',
+				files: ['uretim-lansman-butcesi-tablosu-hazirla.csv', 'uretim-lansman-butcesi-tablosu-hazirla.fods'],
+				hasCeyrek: true,
+			},
+			trDeck: { mode: 'impress', files: ['lansman-sunumu-hazirla.fodp'], hasTurkishSlide: true },
+			trWriter: { mode: 'writer', files: ['toplanti-raporu-yaz.fodt', 'toplanti-raporu-yaz.md'], hasTurkishOverview: true },
+			forced: { mode: 'impress', primaryFile: true },
+			empty: { mode: 'writer', primaryFile: true, title: 'O Code Office Document' },
+		});
+	});
+
+	test('detects LibreOffice runtime metadata, download URLs and executable names', () => {
+		const internals = OCodeEngineProcessInternals;
+		assert.deepStrictEqual({
+			linuxUrl: getOfficialEngineDownloadUrl('libreoffice', 'linux', 'x64'),
+			winUrl: getOfficialEngineDownloadUrl('libreoffice', 'win32', 'x64'),
+			macUrl: getOfficialEngineDownloadUrl('libreoffice', 'darwin', 'arm64'),
+			winNames: internals.executableNamesFor('libreoffice', 'win32'),
+			linuxNames: internals.executableNamesFor('libreoffice', 'linux'),
+			macNames: internals.executableNamesFor('libreoffice', 'darwin'),
+			matches: [
+				internals.matchesEngineExecutable('libreoffice', 'soffice', 'linux'),
+				internals.matchesEngineExecutable('libreoffice', 'soffice.com', 'win32'),
+				internals.matchesEngineExecutable('libreoffice', 'soffice.exe', 'win32'),
+				internals.matchesEngineExecutable('libreoffice', 'libreoffice.exe', 'win32'),
+				internals.matchesEngineExecutable('libreoffice', 'LibreOfficePortable.exe', 'win32'),
+				internals.matchesEngineExecutable('libreoffice', 'LibreOffice-still.standard-x86_64.AppImage', 'linux'),
+				internals.matchesEngineExecutable('libreoffice', 'notepad.exe', 'win32'),
+				internals.matchesEngineExecutable('godot', 'soffice', 'linux'),
+			],
+			versionArgs: internals.versionArgsFor('libreoffice'),
+			versionParsed: internals.parseVersionText('libreoffice', 'LibreOffice 24.8.4.2 420(Build:2)\nCopyright (c) 2024'),
+			versionFallback: internals.parseVersionText('libreoffice', 'LibreOffice Development Build'),
+			downloadTrimmed: internals.parseVersionText('libreoffice', '   \n  LibreOffice 7.6.7.2  '),
+			trustedHost: (() => {
+				try {
+					internals.validateTrustedDownloadUrl('https://download.documentfoundation.org/libreoffice/stable/24.8.4/mac/aarch64/LibreOffice_24.8.4_MacOS_aarch64.dmg');
+					internals.validateTrustedDownloadUrl('https://downloadarchive.documentfoundation.org/libreoffice/old/');
+					internals.validateTrustedDownloadUrl('https://appimages.libreitalia.org/LibreOffice-still.standard-x86_64.AppImage');
+					return true;
+				} catch {
+					return false;
+				}
+			})(),
+			untrustedHost: (() => {
+				try {
+					internals.validateTrustedDownloadUrl('https://example.com/libreoffice.AppImage');
+					return false;
+				} catch {
+					return true;
+				}
+			})(),
+		}, {
+			linuxUrl: 'https://appimages.libreitalia.org/LibreOffice-still.standard-x86_64.AppImage',
+			winUrl: 'https://download.documentfoundation.org/libreoffice/portable/24.8.4/LibreOfficePortable_24.8.4_MultilingualStandard.paf.exe',
+			macUrl: 'https://download.documentfoundation.org/libreoffice/stable/24.8.4/mac/aarch64/LibreOffice_24.8.4_MacOS_aarch64.dmg',
+			winNames: ['soffice.com', 'soffice.exe', 'libreoffice.exe', 'LibreOfficePortable.exe'],
+			linuxNames: ['soffice', 'libreoffice', 'LibreOffice-still.standard-x86_64.AppImage'],
+			macNames: ['soffice', 'libreoffice', 'LibreOffice-still.standard-x86_64.AppImage'],
+			matches: [true, true, true, true, true, true, false, false],
+			versionArgs: ['--headless', '--version'],
+			versionParsed: '24.8.4.2',
+			versionFallback: 'LibreOffice Development Build',
+			downloadTrimmed: '7.6.7.2',
+			trustedHost: true,
+			untrustedHost: true,
 		});
 	});
 });

@@ -4,10 +4,11 @@
  *--------------------------------------------------------------------------------------------*/
 
 /**
- * O Code - Embedded Godot Engine, Blender 3D & Motion Video Cores workbench
- * contribution. Registers the Activity Bar sidebar launcher webview, the full
- * interactive Creative Engines Studio tab, commands, configuration, and the
- * renderer-side host bridge for local files and IPC engine execution.
+ * O Code - Embedded Godot Engine, Blender 3D, Motion Video & LibreOffice
+ * Document Cores workbench contribution. Registers the Activity Bar sidebar
+ * launcher webview, the full interactive Creative & Office Engines Studio tab,
+ * commands, configuration, and the renderer-side host bridge for local files
+ * and IPC engine execution.
  *
  * Strict Zero Data Retention: all processing and generated artifacts stay on
  * the local machine; zero telemetry, zero external CDN scripts.
@@ -33,7 +34,13 @@ import {
 	IGodotProjectBundle,
 	IGodotScene,
 	IBlenderScene,
+	ILibreOfficeDocument,
+	ILibreOfficeOfficeBundle,
+	ILibreOfficePresentation,
+	ILibreOfficeSpreadsheet,
 	IOCodeEngineProcessService,
+	LibreOfficeAppMode,
+	LibreOfficeConvertFormat,
 	OCodeEngineKind,
 	OCodeEnginesTabId,
 } from '../../../../platform/ocode/common/ocodeEnginesTypes.js';
@@ -57,6 +64,7 @@ import { WebviewViewPane } from '../../webviewView/browser/webviewViewPane.js';
 import { IWebviewViewService, WebviewView } from '../../webviewView/browser/webviewViewService.js';
 import { exportSceneObjBundle, exportSceneToBlenderPython, exportSceneToStl, generateBlenderFromPrompt, getBlenderSceneBaseName } from '../common/blenderCore.js';
 import { generateGodotFromPrompt, scaffoldGodotProject, serializeTscn } from '../common/godotCore.js';
+import { generateOfficeFromPrompt, serializeCsv, serializeFodp, serializeFods, serializeFodt, serializeWriterMarkdown } from '../common/libreofficeCore.js';
 import { generateMotionFromPrompt } from '../common/motionCore.js';
 import { renderEnginesLauncherHtml, renderEnginesStudioHtml } from './enginesStudioHtml.js';
 
@@ -67,11 +75,13 @@ export const OCODE_ENGINES_STUDIO_VIEW_TYPE = 'ocode.engines.studio';
 export const OCODE_SETTING_GODOT_PATH = 'ocode.engines.godotPath';
 export const OCODE_SETTING_BLENDER_PATH = 'ocode.engines.blenderPath';
 export const OCODE_SETTING_FFMPEG_PATH = 'ocode.engines.ffmpegPath';
+export const OCODE_SETTING_LIBREOFFICE_PATH = 'ocode.engines.libreofficePath';
 
 export const OCODE_COMMAND_OPEN_ENGINES_STUDIO = 'ocode.engines.openStudio';
 export const OCODE_COMMAND_OPEN_GODOT = 'ocode.engines.openGodot';
 export const OCODE_COMMAND_OPEN_BLENDER = 'ocode.engines.openBlender';
 export const OCODE_COMMAND_OPEN_MOTION = 'ocode.engines.openMotion';
+export const OCODE_COMMAND_OPEN_LIBREOFFICE = 'ocode.engines.openLibreOffice';
 export const OCODE_COMMAND_DETECT_ENGINE_RUNTIMES = 'ocode.engines.detectRuntimes';
 
 const OCODE_CATEGORY_LABEL = localize2('ocode.category', 'O Code');
@@ -80,9 +90,10 @@ const ENGINE_DISPLAY_NAMES: Record<OCodeEngineKind, string> = {
 	godot: 'Godot',
 	blender: 'Blender',
 	ffmpeg: 'FFmpeg',
+	libreoffice: 'LibreOffice',
 };
 
-const ENGINE_KINDS: readonly OCodeEngineKind[] = ['godot', 'blender', 'ffmpeg'];
+const ENGINE_KINDS: readonly OCodeEngineKind[] = ['godot', 'blender', 'ffmpeg', 'libreoffice'];
 
 //#region Activity Bar sidebar view container
 
@@ -173,11 +184,21 @@ function toErrorMessage(error: unknown): string {
 }
 
 function isEngineKind(value: unknown): value is OCodeEngineKind {
-	return value === 'godot' || value === 'blender' || value === 'ffmpeg';
+	return value === 'godot' || value === 'blender' || value === 'ffmpeg' || value === 'libreoffice';
 }
 
 function isEnginesTabId(value: unknown): value is OCodeEnginesTabId {
-	return value === 'godot' || value === 'blender' || value === 'motion';
+	return value === 'godot' || value === 'blender' || value === 'motion' || value === 'libreoffice';
+}
+
+function isLibreOfficeMode(value: unknown): value is LibreOfficeAppMode {
+	return value === 'writer' || value === 'calc' || value === 'impress';
+}
+
+const LIBREOFFICE_CONVERT_FORMATS: readonly LibreOfficeConvertFormat[] = ['pdf', 'docx', 'xlsx', 'pptx', 'odt', 'ods', 'odp'];
+
+function isLibreOfficeConvertFormat(value: unknown): value is LibreOfficeConvertFormat {
+	return typeof value === 'string' && (LIBREOFFICE_CONVERT_FORMATS as readonly string[]).includes(value);
 }
 
 function isGodotSceneLike(value: unknown): value is IGodotScene {
@@ -279,6 +300,7 @@ async function detectEngineRuntimes(deps: IStudioHostDeps): Promise<IEngineRunti
 		godot: deps.configurationService.getValue<string>(OCODE_SETTING_GODOT_PATH)?.trim() || undefined,
 		blender: deps.configurationService.getValue<string>(OCODE_SETTING_BLENDER_PATH)?.trim() || undefined,
 		ffmpeg: deps.configurationService.getValue<string>(OCODE_SETTING_FFMPEG_PATH)?.trim() || undefined,
+		libreoffice: deps.configurationService.getValue<string>(OCODE_SETTING_LIBREOFFICE_PATH)?.trim() || undefined,
 	};
 	try {
 		return await deps.engineService.detectRuntimes({ overrides });
@@ -368,6 +390,95 @@ function broadcastRuntimes(runtimes: IEngineRuntimeInfo[]): void {
 		postToWebview(activeStudioWebview, { type: 'runtimes', runtimes });
 	}
 }
+
+//#region LibreOffice office bundle helpers
+
+interface IOfficeBundlePayload {
+	readonly mode: LibreOfficeAppMode;
+	readonly slug: string;
+	readonly title: string;
+	readonly document?: ILibreOfficeDocument;
+	readonly spreadsheet?: ILibreOfficeSpreadsheet;
+	readonly presentation?: ILibreOfficePresentation;
+}
+
+function isLibreOfficeDocumentLike(value: unknown): value is ILibreOfficeDocument {
+	const record = asRecord(value);
+	return !!record && typeof record['title'] === 'string' && Array.isArray(record['sections']);
+}
+
+function isLibreOfficeSpreadsheetLike(value: unknown): value is ILibreOfficeSpreadsheet {
+	const record = asRecord(value);
+	return !!record && Array.isArray(record['columns']) && typeof record['rows'] === 'number' && !!asRecord(record['cells']);
+}
+
+function isLibreOfficePresentationLike(value: unknown): value is ILibreOfficePresentation {
+	const record = asRecord(value);
+	return !!record && typeof record['title'] === 'string' && Array.isArray(record['slides']);
+}
+
+function sanitizeOfficeSlug(raw: string, fallback: string): string {
+	const slug = String(raw ?? '').toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-+$/g, '');
+	return slug || fallback;
+}
+
+function parseOfficePayload(raw: unknown): IOfficeBundlePayload | undefined {
+	const record = asRecord(raw);
+	if (!record || !isLibreOfficeMode(record['mode'])) {
+		return undefined;
+	}
+	const mode = record['mode'];
+	const slug = sanitizeOfficeSlug(typeof record['slug'] === 'string' ? record['slug'] : '', `ocode-${mode}`);
+	const title = typeof record['title'] === 'string' && record['title'].trim() ? record['title'].trim() : 'O Code Office Document';
+	if (mode === 'writer' && isLibreOfficeDocumentLike(record['document'])) {
+		return { mode, slug, title, document: record['document'] };
+	}
+	if (mode === 'calc' && isLibreOfficeSpreadsheetLike(record['spreadsheet'])) {
+		return { mode, slug, title, spreadsheet: record['spreadsheet'] };
+	}
+	if (mode === 'impress' && isLibreOfficePresentationLike(record['presentation'])) {
+		return { mode, slug, title, presentation: record['presentation'] };
+	}
+	return undefined;
+}
+
+function serializeOfficePayloadFiles(payload: IOfficeBundlePayload): { readonly files: Record<string, string>; readonly primaryFile: string } {
+	const folder = `ocode-office/${payload.slug}`;
+	if (payload.mode === 'writer' && payload.document) {
+		return {
+			files: {
+				[`${folder}/${payload.slug}.fodt`]: serializeFodt(payload.document),
+				[`${folder}/${payload.slug}.md`]: serializeWriterMarkdown(payload.document),
+			},
+			primaryFile: `${folder}/${payload.slug}.fodt`,
+		};
+	}
+	if (payload.mode === 'calc' && payload.spreadsheet) {
+		return {
+			files: {
+				[`${folder}/${payload.slug}.fods`]: serializeFods(payload.spreadsheet),
+				[`${folder}/${payload.slug}.csv`]: serializeCsv(payload.spreadsheet),
+			},
+			primaryFile: `${folder}/${payload.slug}.fods`,
+		};
+	}
+	if (payload.mode === 'impress' && payload.presentation) {
+		return {
+			files: {
+				[`${folder}/${payload.slug}.fodp`]: serializeFodp(payload.presentation),
+			},
+			primaryFile: `${folder}/${payload.slug}.fodp`,
+		};
+	}
+	throw new Error('Invalid office bundle payload.');
+}
+
+function parentDirectoryOf(filePath: string): string {
+	const index = Math.max(filePath.lastIndexOf('/'), filePath.lastIndexOf('\\'));
+	return index >= 0 ? filePath.slice(0, index) : filePath;
+}
+
+//#endregion
 
 //#endregion
 
@@ -559,6 +670,78 @@ async function handleStudioMessage(raw: unknown, deps: IStudioHostDeps, webview:
 				}
 				const composition = generateMotionFromPrompt(prompt);
 				postToWebview(webview, { type: 'motionComposition', composition });
+				break;
+			}
+			case 'generateOffice': {
+				const prompt = typeof message['prompt'] === 'string' ? message['prompt'].trim() : '';
+				const preferredMode = isLibreOfficeMode(message['mode']) ? message['mode'] : undefined;
+				const bundle: ILibreOfficeOfficeBundle = generateOfficeFromPrompt(prompt, preferredMode);
+				postToWebview(webview, { type: 'officeBundle', bundle });
+				break;
+			}
+			case 'writeOfficeBundle': {
+				const payload = parseOfficePayload(message['payload'] ?? message['bundle']);
+				if (!payload) {
+					throw new Error('Invalid office bundle payload.');
+				}
+				const { files } = serializeOfficePayloadFiles(payload);
+				const result = await writeWorkspaceTextFiles(deps, files);
+				postToWebview(webview, {
+					type: 'filesWritten',
+					tag: 'office-bundle',
+					slug: payload.slug,
+					root: result.root,
+					paths: result.written.map(entry => entry.relativePath),
+				});
+				break;
+			}
+			case 'convertOffice': {
+				const payload = parseOfficePayload(message['payload'] ?? message['bundle']);
+				if (!payload) {
+					throw new Error('Invalid office bundle payload.');
+				}
+				const format: LibreOfficeConvertFormat = isLibreOfficeConvertFormat(message['format'])
+					? message['format']
+					: 'pdf';
+				const { files, primaryFile } = serializeOfficePayloadFiles(payload);
+				const result = await writeWorkspaceTextFiles(deps, files);
+				const primaryWritten = result.written.find(entry => entry.relativePath === primaryFile);
+				const inputAbsolute = primaryWritten?.absolutePath ?? '';
+				const baseRelative = primaryFile.replace(/\.[A-Za-z0-9]+$/, '');
+				const outputRelative = `${baseRelative}.${format}`;
+				const outputAbsolute = inputAbsolute.replace(/\.[A-Za-z0-9]+$/, `.${format}`);
+				const outcome = await executeEngineAction(deps, {
+					kind: 'libreoffice',
+					args: ['--headless', '--convert-to', format, '--outdir', parentDirectoryOf(inputAbsolute), inputAbsolute],
+					timeoutMs: 180_000,
+				});
+				let finalOutcome = outcome;
+				let outputPath: string | undefined;
+				if (outcome.ok) {
+					let exists = false;
+					try {
+						exists = await deps.fileService.exists(URI.file(outputAbsolute));
+					} catch {
+						exists = false;
+					}
+					if (exists) {
+						outputPath = outputRelative;
+						if (format === 'pdf') {
+							try {
+								await deps.editorService.openEditor({ resource: URI.file(outputAbsolute), options: { pinned: false } });
+							} catch {
+								// Opening the converted PDF is best effort.
+							}
+						}
+					} else {
+						finalOutcome = {
+							ok: false,
+							result: outcome.result,
+							error: 'LibreOffice conversion finished without producing the output file.',
+						};
+					}
+				}
+				postEngineResult(webview, 'libreoffice', `office-${format}`, finalOutcome, { outputPath });
 				break;
 			}
 			case 'writeText': {
@@ -757,6 +940,15 @@ const enginesConfiguration: IConfigurationNode = {
 				'Optional path to an FFmpeg executable used for `.mp4` video export. Leave empty to auto-detect the embedded runtime in `~/.o-code/engines/ffmpeg/` or `ffmpeg` on PATH.',
 			),
 		},
+		[OCODE_SETTING_LIBREOFFICE_PATH]: {
+			type: 'string',
+			default: '',
+			scope: ConfigurationScope.MACHINE,
+			markdownDescription: localize(
+				'ocode.engines.libreofficePath.description',
+				'Optional path to a LibreOffice executable (`soffice.com` or `soffice`) used for headless PDF / DOCX / XLSX / PPTX conversion. Leave empty to auto-detect the embedded runtime in `~/.o-code/engines/libreoffice/`, standard system install locations, or `soffice`/`libreoffice` on PATH.',
+			),
+		},
 	},
 };
 configurationRegistry.registerConfiguration(enginesConfiguration);
@@ -818,6 +1010,21 @@ registerAction2(class extends Action2 {
 
 	run(accessor: ServicesAccessor): void {
 		openOCodeEnginesStudio(getStudioHostDeps(accessor), 'motion');
+	}
+});
+
+registerAction2(class extends Action2 {
+	constructor() {
+		super({
+			id: OCODE_COMMAND_OPEN_LIBREOFFICE,
+			title: localize2('ocode.engines.openLibreOffice.title', 'Open LibreOffice Document Core'),
+			category: OCODE_CATEGORY_LABEL,
+			f1: true,
+		});
+	}
+
+	run(accessor: ServicesAccessor): void {
+		openOCodeEnginesStudio(getStudioHostDeps(accessor), 'libreoffice');
 	}
 });
 

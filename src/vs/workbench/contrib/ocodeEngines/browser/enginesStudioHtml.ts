@@ -4,12 +4,13 @@
  *--------------------------------------------------------------------------------------------*/
 
 /**
- * O Code - Embedded Creative Engines Studio HTML renderer.
+ * O Code - Embedded Creative & Office Engines Studio HTML renderer.
  *
- * Pure module (no VS Code workbench imports) generating:
+ * Pure module (no workbench imports) generating:
  *  1. The Activity Bar sidebar launcher webview (live runtime badges + 1-click open).
- *  2. The full-screen interactive O Code Creative Engines Studio webview with
- *     three live tabs: Godot Engine Core, Blender 3D Core, and Motion Video Core.
+ *  2. The full-screen interactive O Code Creative & Office Engines Studio webview
+ *     with four live tabs: Godot Engine Core, Blender 3D Core, Motion Video Core,
+ *     and LibreOffice Document Core (Writer, Calc & Impress).
  *
  * Design rules: pure O Code logo palette (pitch black `#000000` viewports,
  * `#0A0A0A` / `#111111` panels, `#1F1F1F` / `#2A2A2A` borders, `#FFFFFF` /
@@ -17,7 +18,11 @@
  * UI labels, English + Turkish, zero external CDN scripts or telemetry.
  */
 
-import { IGodotProjectBundle, IMotionComposition } from '../../../../platform/ocode/common/ocodeEnginesTypes.js';
+import {
+	IGodotProjectBundle,
+	ILibreOfficeOfficeBundle,
+	IMotionComposition,
+} from '../../../../platform/ocode/common/ocodeEnginesTypes.js';
 import {
 	createCone,
 	createCube,
@@ -31,6 +36,17 @@ import {
 	getOCodeLogoGrid,
 } from '../common/blenderCore.js';
 import { scaffoldGodotProject } from '../common/godotCore.js';
+import {
+	generateOfficeFromPrompt,
+	getDefaultPresentation,
+	getDefaultSpreadsheet,
+	getDefaultWriterDocument,
+	serializeCsv,
+	serializeFodp,
+	serializeFods,
+	serializeFodt,
+	serializeWriterMarkdown,
+} from '../common/libreofficeCore.js';
 import { getMotionPresets } from '../common/motionCore.js';
 
 export function isTurkishLanguage(language: string): boolean {
@@ -39,24 +55,27 @@ export function isTurkishLanguage(language: string): boolean {
 
 const EN = {
 	// Core
-	appTitle: 'O Code Creative Engines Studio',
+	appTitle: 'O Code Creative & Office Engines Studio',
 	appSubtitle: 'Local Embedded Runtimes · Zero Data Retention',
 	tabGodot: 'Godot Engine Core',
 	tabBlender: 'Blender 3D Core',
 	tabMotion: 'Motion Video Core',
+	tabLibreoffice: 'LibreOffice Document Core',
 	detectRuntimes: 'Detect Runtimes',
 	detecting: 'Detecting...',
 	runtimeEmbedded: 'Embedded',
 	runtimeSystem: 'System',
 	runtimeMissing: 'Not Installed',
-	runtimeViewportOnly: 'Viewport Only',
-	runtimeViewportReady: 'Built-In Viewport',
+	runtimeViewportOnly: 'Viewport',
+	runtimeViewportReady: 'Ready',
+	runtimeOfficeReady: 'ODF Ready',
 	runtimeDetected: 'Runtimes detected.',
 	runtimeDetectFailed: 'Runtime detection unavailable.',
 	installing: 'Installing...',
 	installGodot: 'Install Embedded Godot 4',
 	installBlender: 'Install Embedded Blender',
 	installFfmpeg: 'Install Embedded FFmpeg',
+	installLibreoffice: 'Install LibreOffice',
 	consoleTitle: 'Engine Console',
 	clear: 'Clear',
 	zdrNote: '100% Local · ~/.o-code/engines · Zero Telemetry',
@@ -73,6 +92,7 @@ const EN = {
 	openGodot: 'Open Godot Core',
 	openBlender: 'Open Blender Core',
 	openMotion: 'Open Motion Core',
+	openLibreoffice: 'Open LibreOffice Core',
 	secondsSuffix: 's',
 
 	// Godot
@@ -218,12 +238,98 @@ const EN = {
 	recordingTip: 'Keep this tab visible while recording.',
 	keyframesBadge: 'Keyframes',
 
+	// LibreOffice Document Core
+	officeModesTitle: 'Document Mode',
+	officeModeLabel: 'Mode',
+	officeModeWriter: 'Writer',
+	officeModeCalc: 'Calc',
+	officeModeImpress: 'Impress',
+	officeTemplatesTitle: 'Quick Templates',
+	officeTemplateLaunchSpec: 'Launch Spec',
+	officeTemplateBudgetRoi: 'Budget & ROI',
+	officeTemplateLaunchDeck: 'Launch Deck',
+	officeTemplateMeetingBrief: 'Meeting Brief',
+	officePromptTitle: 'AI Office Prompt',
+	officePromptPlaceholder: 'Describe a document, budget or deck, e.g. Q1 launch budget with 250000 revenue',
+	officeGenerate: 'Generate Office Document',
+	officeOutlineTitle: 'Document Outline',
+	officeSlideFilmstrip: 'Slides',
+	officeFormulaSummary: 'Formulas',
+	officeWordCount: 'Words',
+	officeSectionCount: 'Sections',
+	officeFormulaCount: 'Formulas',
+	officeErrorCount: 'Errors',
+	officeRowsLabel: 'Rows',
+	officeCellLabel: 'Cell',
+	officeFormulaBarLabel: 'Formula Bar',
+	officeSlideCounter: 'Slide {0} / {1}',
+	officePrevSlide: 'Previous',
+	officeNextSlide: 'Next',
+	officeSpeakerNotes: 'Footer & Notes',
+	officeInspectorWriter: 'Document Inspector',
+	officeInspectorCalc: 'Cell Inspector',
+	officeInspectorImpress: 'Slide Inspector',
+	officeDocTitle: 'Title',
+	officeDocSubtitle: 'Subtitle',
+	officeDocAuthor: 'Author',
+	officeDocDate: 'Date',
+	officeSectionHeading: 'Heading',
+	officeSectionParagraphs: 'Paragraphs',
+	officeSectionBullets: 'Bullets',
+	officeSectionCallout: 'Callout',
+	officeMetricsTitle: 'Summary Metrics',
+	officeCellRaw: 'Raw Value / Formula',
+	officeCellFormat: 'Number Format',
+	officeCellBold: 'Bold',
+	officeCellEvaluated: 'Evaluated Value',
+	officeCellError: 'Error',
+	officeFormatText: 'Text',
+	officeFormatNumber: 'Number',
+	officeFormatCurrency: 'Currency',
+	officeFormatPercent: 'Percent',
+	officeSlideTitle: 'Slide Title',
+	officeSlideSubtitle: 'Slide Subtitle',
+	officeSlideLayout: 'Layout',
+	officeSlideBullets: 'Bullets',
+	officeSlideFooter: 'Footer',
+	officeLayoutTitle: 'Title',
+	officeLayoutMetrics: 'Metrics',
+	officeLayoutTwoColumn: 'Two-Column',
+	officeLayoutRoadmap: 'Roadmap',
+	officeLayoutClosing: 'Closing',
+	officeAddSlide: 'Add Slide',
+	officeDeleteSlide: 'Delete Slide',
+	officeDeleteLastSlide: 'At least one slide is required.',
+	officeActionsTitle: 'Workspace & Headless LibreOffice',
+	officeWriteDocument: 'Write OpenDocument',
+	officeConvertPdf: 'Convert to PDF',
+	officeConvertDocx: 'Convert to DOCX',
+	officeConvertXlsx: 'Convert to XLSX',
+	officeConvertPptx: 'Convert to PPTX',
+	officeWriting: 'Writing OpenDocument bundle...',
+	officeConverting: 'Converting with headless LibreOffice Core...',
+	officeGenerated: 'Office document generated: {0}',
+	officeConverted: 'Converted document saved: {0}',
+	officeBundleWritten: 'Office files written to workspace: {0}',
+	officeLibreOfficeMissing: 'LibreOffice is not installed. Click Install Embedded LibreOffice or configure ocode.engines.libreofficePath.',
+	officeSlideAdded: 'Slide added.',
+	officeSlideDeleted: 'Slide deleted.',
+	officeTemplateLoaded: 'Template loaded: {0}',
+	officeReadOnlyPreview: 'Click any cell to inspect or edit its formula.',
+	officeSlideDefaultTitle: 'New Slide',
+	officeSlideDefaultSubtitle: 'Generated with O Code LibreOffice Core',
+	officeSlideDefaultBullet: 'Key Launch Point',
+	officeSummaryMetricsTitle: 'Summary Metrics',
+	officeValueLabel: 'Value',
+	officeMetricLabel: 'Metric',
+
 	// Sidebar launcher
 	sidebarTitle: 'O Code Engines',
-	sidebarSubtitle: 'Local Embedded Creative Runtimes · Zero Data Retention',
+	sidebarSubtitle: 'Local Embedded Creative & Office Runtimes · Zero Data Retention',
 	launcherGodotDesc: '2D / 3D game viewport, .tscn scenes, GDScript 4 and headless Godot 4 runtime.',
 	launcherBlenderDesc: 'Procedural 3D orbit viewport, O Code 3D logo mesh, OBJ / STL / bpy export.',
 	launcherMotionDesc: '60 FPS kinetic motion preview, keyframe timeline, WebM / MP4 video export.',
+	launcherLibreofficeDesc: 'Writer documents, Calc live spreadsheets, Impress 16:9 slides, OpenDocument, PDF, DOCX, XLSX and PPTX export.',
 	launcherReady: 'Built-In Viewport Ready',
 	launcherDetect: 'Detect Runtimes',
 	launcherZdr: '100% Local · ~/.o-code/engines · Zero Telemetry',
@@ -233,24 +339,27 @@ type StudioStringKey = keyof typeof EN;
 
 const TR: Record<StudioStringKey, string> = {
 	// Core
-	appTitle: 'O Code Yaratıcı Çekirdek Stüdyosu',
+	appTitle: 'O Code Yaratıcı ve Ofis Çekirdekleri Stüdyosu',
 	appSubtitle: 'Yerel Gömülü Çalışma Zamanları · Sıfır Veri Saklama',
 	tabGodot: 'Godot Oyun Çekirdeği',
 	tabBlender: 'Blender 3B Çekirdeği',
 	tabMotion: 'Motion Devinim Çekirdeği',
+	tabLibreoffice: 'LibreOffice Belge Çekirdeği',
 	detectRuntimes: 'Çalışma Zamanlarını Algıla',
 	detecting: 'Algılanıyor...',
 	runtimeEmbedded: 'Gömülü',
 	runtimeSystem: 'Sistem',
 	runtimeMissing: 'Kurulu Değil',
-	runtimeViewportOnly: 'Yalnızca Görünüm',
-	runtimeViewportReady: 'Yerleşik Görünüm',
+	runtimeViewportOnly: 'Görünüm',
+	runtimeViewportReady: 'Hazır',
+	runtimeOfficeReady: 'ODF Hazır',
 	runtimeDetected: 'Çalışma zamanları algılandı.',
 	runtimeDetectFailed: 'Çalışma zamanı algılama kullanılamıyor.',
 	installing: 'Kuruluyor...',
 	installGodot: 'Gömülü Godot 4 Kur',
 	installBlender: 'Gömülü Blender Kur',
 	installFfmpeg: 'Gömülü FFmpeg Kur',
+	installLibreoffice: 'Gömülü LibreOffice Kur',
 	consoleTitle: 'Çekirdek Konsolu',
 	clear: 'Temizle',
 	zdrNote: '%100 Yerel · ~/.o-code/engines · Sıfır Telemetri',
@@ -267,6 +376,7 @@ const TR: Record<StudioStringKey, string> = {
 	openGodot: 'Godot Çekirdeğini Aç',
 	openBlender: 'Blender Çekirdeğini Aç',
 	openMotion: 'Motion Çekirdeğini Aç',
+	openLibreoffice: 'LibreOffice Çekirdeğini Aç',
 	secondsSuffix: 'sn',
 
 	// Godot
@@ -412,12 +522,98 @@ const TR: Record<StudioStringKey, string> = {
 	recordingTip: 'Kayıt sırasında bu sekmeyi görünür tutun.',
 	keyframesBadge: 'Anahtar Kare',
 
+	// LibreOffice Document Core
+	officeModesTitle: 'Belge Kipi',
+	officeModeLabel: 'Kip',
+	officeModeWriter: 'Yazıcı',
+	officeModeCalc: 'Hesap Tablosu',
+	officeModeImpress: 'Sunum',
+	officeTemplatesTitle: 'Hızlı Şablonlar',
+	officeTemplateLaunchSpec: 'Lansman Belirtimi',
+	officeTemplateBudgetRoi: 'Bütçe ve Yatırım Getirisi',
+	officeTemplateLaunchDeck: 'Lansman Sunumu',
+	officeTemplateMeetingBrief: 'Toplantı Özeti',
+	officePromptTitle: 'Yapay Zekâ Ofis İstemi',
+	officePromptPlaceholder: 'Bir belge, bütçe veya sunum tanımlayın, ör. 250000 gelirli 1. çeyrek lansman bütçesi',
+	officeGenerate: 'Ofis Belgesi Üret',
+	officeOutlineTitle: 'Belge Anahattı',
+	officeSlideFilmstrip: 'Slaytlar',
+	officeFormulaSummary: 'Formüller',
+	officeWordCount: 'Sözcük',
+	officeSectionCount: 'Bölüm',
+	officeFormulaCount: 'Formül',
+	officeErrorCount: 'Hata',
+	officeRowsLabel: 'Satır',
+	officeCellLabel: 'Hücre',
+	officeFormulaBarLabel: 'Formül Çubuğu',
+	officeSlideCounter: 'Slayt {0} / {1}',
+	officePrevSlide: 'Önceki',
+	officeNextSlide: 'Sonraki',
+	officeSpeakerNotes: 'Alt Bilgi ve Notlar',
+	officeInspectorWriter: 'Belge Denetçisi',
+	officeInspectorCalc: 'Hücre Denetçisi',
+	officeInspectorImpress: 'Slayt Denetçisi',
+	officeDocTitle: 'Başlık',
+	officeDocSubtitle: 'Alt Başlık',
+	officeDocAuthor: 'Yazar',
+	officeDocDate: 'Tarih',
+	officeSectionHeading: 'Başlık',
+	officeSectionParagraphs: 'Paragraflar',
+	officeSectionBullets: 'Maddeler',
+	officeSectionCallout: 'Vurgu Notu',
+	officeMetricsTitle: 'Özet Ölçütler',
+	officeCellRaw: 'Ham Değer / Formül',
+	officeCellFormat: 'Sayı Biçimi',
+	officeCellBold: 'Kalın',
+	officeCellEvaluated: 'Hesaplanan Değer',
+	officeCellError: 'Hata',
+	officeFormatText: 'Metin',
+	officeFormatNumber: 'Sayı',
+	officeFormatCurrency: 'Para Birimi',
+	officeFormatPercent: 'Yüzde',
+	officeSlideTitle: 'Slayt Başlığı',
+	officeSlideSubtitle: 'Slayt Alt Başlığı',
+	officeSlideLayout: 'Yerleşim',
+	officeSlideBullets: 'Maddeler',
+	officeSlideFooter: 'Alt Bilgi',
+	officeLayoutTitle: 'Başlık',
+	officeLayoutMetrics: 'Ölçütler',
+	officeLayoutTwoColumn: 'İki Sütun',
+	officeLayoutRoadmap: 'Yol Haritası',
+	officeLayoutClosing: 'Kapanış',
+	officeAddSlide: 'Slayt Ekle',
+	officeDeleteSlide: 'Slaytı Sil',
+	officeDeleteLastSlide: 'En az bir slayt gerekli.',
+	officeActionsTitle: 'Çalışma Alanı ve Başsız LibreOffice',
+	officeWriteDocument: 'OpenDocument Belgesi Yaz',
+	officeConvertPdf: 'PDF\'e Dönüştür',
+	officeConvertDocx: 'DOCX\'e Dönüştür',
+	officeConvertXlsx: 'XLSX\'e Dönüştür',
+	officeConvertPptx: 'PPTX\'e Dönüştür',
+	officeWriting: 'OpenDocument paketi yazılıyor...',
+	officeConverting: 'Başsız LibreOffice Çekirdeği ile dönüştürülüyor...',
+	officeGenerated: 'Ofis belgesi üretildi: {0}',
+	officeConverted: 'Dönüştürülen belge kaydedildi: {0}',
+	officeBundleWritten: 'Ofis kütükleri çalışma alanına yazıldı: {0}',
+	officeLibreOfficeMissing: 'LibreOffice kurulu değil. Gömülü LibreOffice Kur düğmesine tıklayın veya ocode.engines.libreofficePath ayarını yapılandırın.',
+	officeSlideAdded: 'Slayt eklendi.',
+	officeSlideDeleted: 'Slayt silindi.',
+	officeTemplateLoaded: 'Şablon yüklendi: {0}',
+	officeReadOnlyPreview: 'Formülünü incelemek veya düzenlemek için herhangi bir hücreye tıklayın.',
+	officeSlideDefaultTitle: 'Yeni Slayt',
+	officeSlideDefaultSubtitle: 'O Code LibreOffice Belge Çekirdeği ile Oluşturuldu',
+	officeSlideDefaultBullet: 'Temel Lansman Noktası',
+	officeSummaryMetricsTitle: 'Özet Ölçütler',
+	officeValueLabel: 'Değer',
+	officeMetricLabel: 'Ölçüt',
+
 	// Sidebar launcher
 	sidebarTitle: 'O Code Çekirdekleri',
-	sidebarSubtitle: 'Yerel Gömülü Yaratıcı Çalışma Zamanları · Sıfır Veri Saklama',
+	sidebarSubtitle: 'Yerel Gömülü Yaratıcı ve Ofis Çalışma Zamanları · Sıfır Veri Saklama',
 	launcherGodotDesc: '2B / 3B oyun görünümü, .tscn sahneleri, GDScript 4 ve başsız Godot 4 çalışma zamanı.',
 	launcherBlenderDesc: 'Prosedürel 3B yörünge görünümü, O Code 3B logo ağı, OBJ / STL / bpy dışa aktarımı.',
 	launcherMotionDesc: '60 FPS kinetik devinim önizlemesi, anahtar kare zaman çizelgesi, WebM / MP4 video dışa aktarımı.',
+	launcherLibreofficeDesc: 'Yazıcı belgeleri, Calc canlı hesap tabloları, Impress 16:9 sunumları, OpenDocument, PDF, DOCX, XLSX ve PPTX dışa aktarımı.',
 	launcherReady: 'Yerleşik Görünüm Hazır',
 	launcherDetect: 'Çalışma Zamanlarını Algıla',
 	launcherZdr: '%100 Yerel · ~/.o-code/engines · Sıfır Telemetri',
@@ -482,8 +678,8 @@ const DATA = JSON.parse(document.getElementById('ocode-launcher-data').textConte
 const I18N = DATA.strings;
 const vscode = acquireVsCodeApi();
 const post = function(message){ vscode.postMessage(message); };
-const cards = ['godot','blender','motion'];
-let runtimes = { godot: null, blender: null, ffmpeg: null };
+const cards = ['godot','blender','motion','libreoffice'];
+let runtimes = { godot: null, blender: null, ffmpeg: null, libreoffice: null };
 
 function T(key){ return I18N[key] || key; }
 function fmt(tpl){ var args = Array.prototype.slice.call(arguments, 1); return String(tpl).replace(/\{(\d+)\}/g, function(m, i){ return args[Number(i)] !== undefined ? String(args[Number(i)]) : ''; }); }
@@ -513,12 +709,14 @@ function renderPills(){
   var eng = runtimes.godot;
   var bl = runtimes.blender;
   var ff = runtimes.ffmpeg;
+  var lo = runtimes.libreoffice;
   var labels = {
     godot: eng && eng.available ? ((eng.source === 'embedded' ? T('runtimeEmbedded') : T('runtimeSystem')) + (eng.version ? ' ' + eng.version : '')) : T('launcherReady'),
     blender: bl && bl.available ? ((bl.source === 'embedded' ? T('runtimeEmbedded') : T('runtimeSystem')) + (bl.version ? ' ' + bl.version : '')) : T('launcherReady'),
-    motion: ff && ff.available ? ((ff.source === 'embedded' ? T('runtimeEmbedded') : T('runtimeSystem')) + (ff.version ? ' ' + ff.version : '')) : T('launcherReady')
+    motion: ff && ff.available ? ((ff.source === 'embedded' ? T('runtimeEmbedded') : T('runtimeSystem')) + (ff.version ? ' ' + ff.version : '')) : T('launcherReady'),
+    libreoffice: lo && lo.available ? ((lo.source === 'embedded' ? T('runtimeEmbedded') : T('runtimeSystem')) + (lo.version ? ' ' + lo.version : '')) : T('launcherReady')
   };
-  var isAvail = { godot: !!(eng && eng.available), blender: !!(bl && bl.available), motion: true };
+  var isAvail = { godot: !!(eng && eng.available), blender: !!(bl && bl.available), motion: true, libreoffice: true };
   cards.forEach(function(card){
     var badge = document.getElementById('badge-' + card);
     var box = document.getElementById('card-' + card);
@@ -555,10 +753,11 @@ post({ type: 'ready' });
 export function renderEnginesLauncherHtml(language: string): string {
 	const S = getStrings(language);
 	const lang = isTurkishLanguage(language) ? 'tr' : 'en';
-	const cards: Array<{ id: 'godot' | 'blender' | 'motion'; title: string; desc: string; openLabel: string }> = [
+	const cards: Array<{ id: 'godot' | 'blender' | 'motion' | 'libreoffice'; title: string; desc: string; openLabel: string }> = [
 		{ id: 'godot', title: S.tabGodot, desc: S.launcherGodotDesc, openLabel: S.openGodot },
 		{ id: 'blender', title: S.tabBlender, desc: S.launcherBlenderDesc, openLabel: S.openBlender },
 		{ id: 'motion', title: S.tabMotion, desc: S.launcherMotionDesc, openLabel: S.openMotion },
+		{ id: 'libreoffice', title: S.tabLibreoffice, desc: S.launcherLibreofficeDesc, openLabel: S.openLibreoffice },
 	];
 	const cardHtml = cards.map(card => `
 		<div class="card" id="card-${card.id}">
@@ -616,19 +815,21 @@ button,input,select,textarea{font-family:inherit;font-size:12px;color:var(--text
 ::-webkit-scrollbar-thumb{background:#2A2A2A;border-radius:4px}
 ::-webkit-scrollbar-thumb:hover{background:#555555}
 #app{display:flex;flex-direction:column;height:100vh}
-.topbar{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;padding:8px 14px;background:#0A0A0A;border-bottom:1px solid var(--border);flex:none;min-height:58px}
-.brand{display:flex;align-items:center;gap:10px;flex:none}
-.brand canvas{display:block}
+.topbar{display:flex;flex-direction:column;align-items:stretch;gap:0;padding:0;background:#0A0A0A;border-bottom:1px solid var(--border);flex:none}
+.topbar-row-1{display:flex;align-items:center;justify-content:space-between;gap:10px 14px;padding:7px 14px;border-bottom:1px solid var(--border);min-width:0;flex:none}
+.topbar-row-2{display:flex;align-items:center;padding:0 10px;background:#080808;min-width:0;flex:none}
+.brand{display:flex;align-items:center;gap:10px;flex:none;min-width:0}
+.brand canvas{display:block;flex:none}
 .brand-title{font-size:13px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;white-space:nowrap}
 .brand-sub{font-size:10px;color:var(--muted);margin-top:1px;white-space:nowrap}
-.tabs{display:flex;align-items:center;gap:4px;order:3;flex:0 0 100%;justify-content:flex-start;min-width:0;overflow-x:auto}
+.tabs{display:flex;align-items:center;gap:4px;flex:1;justify-content:flex-start;min-width:0;overflow-x:auto}
 .tab-btn{background:transparent;border:1px solid transparent;border-bottom:2px solid transparent;color:var(--muted);font-weight:700;font-size:12.5px;letter-spacing:.2px;padding:9px 14px;border-radius:5px 5px 0 0;cursor:pointer;white-space:nowrap;display:flex;align-items:center;gap:7px}
 .tab-btn:hover{color:var(--text);background:#111111}
 .tab-btn.active{color:var(--text);border-bottom-color:var(--accent);background:#111111}
 .tab-btn .tab-glyph{width:8px;height:8px;display:inline-block;background:#2A2A2A;transform:rotate(45deg)}
 .tab-btn.active .tab-glyph{background:var(--accent)}
-.runtime-strip{display:flex;align-items:center;gap:6px;flex:none;margin-left:auto}
-.runtime-pill{display:flex;align-items:center;gap:6px;background:#050505;border:1px solid var(--border);border-radius:20px;padding:4px 9px;font-size:10.5px;white-space:nowrap}
+.runtime-strip{display:flex;align-items:center;gap:5px;flex:none;margin-left:auto}
+.runtime-pill{display:flex;align-items:center;gap:5px;background:#050505;border:1px solid var(--border);border-radius:20px;padding:3px 8px;font-size:10px;white-space:nowrap}
 .runtime-pill .pill-dot{width:6px;height:6px;border-radius:50%;background:var(--accent);display:inline-block;flex:none}
 .runtime-pill.available .pill-dot{background:#FFFFFF}
 .runtime-pill .pill-name{font-weight:700;color:var(--text)}
@@ -651,6 +852,7 @@ main{flex:1;min-height:0;position:relative}
 .tab-panel{display:none;height:100%;min-height:0}
 .tab-panel.active{display:block}
 .engines-grid{display:grid;grid-template-columns:264px minmax(0,1fr) 316px;height:100%;min-height:0}
+@media (max-width:1280px){.engines-grid{grid-template-columns:260px minmax(0,1fr) 284px}}
 @media (max-width:1180px){.engines-grid{grid-template-columns:220px minmax(0,1fr) 272px}}
 .side-panel{background:#0A0A0A;border-right:1px solid var(--border);overflow-y:auto;display:flex;flex-direction:column;min-height:0}
 .side-panel.right{border-right:none;border-left:1px solid var(--border)}
@@ -775,6 +977,109 @@ select.input{appearance:none;background-image:linear-gradient(45deg,transparent 
 .kf-chip .kf-remove:hover{color:#FF0000}
 .keyframe-add{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:4px}
 .keyframe-add .btn{grid-column:1 / span 2}
+.office-mode-switch{display:grid;grid-template-columns:0.9fr 1.45fr 0.9fr;gap:4px;background:#050505;border:1px solid var(--border);border-radius:6px;padding:3px}
+.office-mode-btn{background:transparent;border:1px solid transparent;border-radius:4px;color:#BDBDBD;font-size:11px;font-weight:700;letter-spacing:.2px;padding:6px 4px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.office-mode-btn:hover{color:#FFFFFF;background:#111111}
+.office-mode-btn.active{background:var(--accent);border-color:var(--accent);color:#000000}
+@media (max-width:1180px){.office-mode-btn{font-size:10px;padding:6px 2px}}
+.office-template-list{display:flex;flex-direction:column;gap:4px}
+.office-template-btn{background:#050505;border:1px solid var(--border);border-radius:5px;color:#E5E5E5;font-size:11.5px;font-weight:700;letter-spacing:.2px;padding:7px 9px;cursor:pointer;text-align:left;display:flex;align-items:center;justify-content:space-between;gap:6px}
+.office-template-btn:hover{border-color:var(--accent);background:#120000;color:#FFFFFF}
+.office-template-btn:after{content:"\\25B8";color:var(--accent);font-size:10px}
+.office-outline-list{display:flex;flex-direction:column;gap:3px;overflow-y:auto;min-height:0}
+.office-outline-row{display:flex;align-items:center;gap:6px;padding:5px 7px;border:1px solid transparent;border-radius:4px;cursor:pointer;font-size:11.5px;color:#E5E5E5}
+.office-outline-row:hover{background:#111111}
+.office-outline-row.selected{background:#1A0000;border-color:var(--accent);color:#FFFFFF}
+.office-outline-row .oo-index{font-family:var(--mono);font-size:10px;color:var(--accent);font-weight:800;flex:none;min-width:16px}
+.office-outline-row .oo-label{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+.office-outline-row .oo-meta{font-family:var(--mono);font-size:9.5px;color:var(--muted);flex:none;white-space:nowrap}
+.office-outline-row.slide-row .oo-thumb{width:52px;height:29px;border:1px solid #2A2A2A;background:#000000;border-radius:2px;position:relative;flex:none;overflow:hidden}
+.office-outline-row.slide-row.selected .oo-thumb{border-color:var(--accent)}
+.office-outline-row.slide-row .oo-thumb-bar{position:absolute;left:4px;top:4px;width:12px;height:2px;background:var(--accent)}
+.office-outline-row.slide-row .oo-thumb-title{position:absolute;left:4px;top:9px;right:4px;font-size:6px;line-height:1.1;color:#FFFFFF;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}
+.office-center{background:#000000}
+.office-stage{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;background:#000000;padding:12px 14px}
+.office-writer-view,.office-calc-view,.office-impress-view{display:none;flex:1;min-height:0;width:100%}
+.office-writer-view.active,.office-calc-view.active,.office-impress-view.active{display:flex;flex-direction:column}
+.office-paper{background:#0A0A0A;border:1px solid var(--border);border-radius:8px;padding:24px 28px 28px;max-width:860px;width:100%;margin:0 auto;box-shadow:0 14px 40px rgba(0,0,0,.55);min-height:100%}
+.office-paper-accent{width:44px;height:4px;background:var(--accent);margin-bottom:14px}
+.office-doc-h1{font-size:25px;line-height:1.18;margin:0 0 6px;color:#FFFFFF;font-weight:800;letter-spacing:-.2px}
+.office-doc-subtitle{font-size:13.5px;color:#A3A3A3;margin:0 0 8px;line-height:1.4}
+.office-doc-meta{font-size:10.5px;color:#777777;font-family:var(--mono);letter-spacing:.2px;padding-bottom:16px;border-bottom:1px solid var(--border);margin-bottom:16px}
+.office-doc-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:8px;margin-bottom:18px}
+.office-doc-metric{background:#111111;border:1px solid var(--border-2);border-radius:6px;padding:9px 11px}
+.office-doc-metric .m-label{font-size:9px;font-weight:800;letter-spacing:.9px;text-transform:uppercase;color:#A3A3A3;margin-bottom:4px}
+.office-doc-metric .m-value{font-size:16px;font-weight:800;color:#FFFFFF}
+.office-doc-section{padding:2px 10px 6px;margin:0 -10px 8px;border-left:2px solid transparent;border-radius:4px;cursor:pointer}
+.office-doc-section:hover{background:#0F0F0F}
+.office-doc-section.selected{border-left-color:var(--accent);background:#100A0A}
+.office-doc-section h2{font-size:15px;color:var(--accent);margin:14px 0 7px;font-weight:800;letter-spacing:.1px}
+.office-doc-section p{font-size:12.5px;line-height:1.62;color:#E5E5E5;margin:0 0 8px}
+.office-doc-section ul{margin:4px 0 10px;padding-left:18px}
+.office-doc-section li{font-size:12.5px;line-height:1.58;color:#E5E5E5;margin-bottom:4px}
+.office-doc-callout{border-left:3px solid var(--accent);background:#111111;padding:8px 11px;font-size:12px;font-style:italic;color:#FFFFFF;margin:8px 0 6px;border-radius:0 4px 4px 0}
+.office-fx-bar{display:flex;align-items:center;gap:8px;padding:7px 10px;background:#0A0A0A;border:1px solid var(--border);border-radius:6px 6px 0 0;flex:none}
+.office-cell-badge{font-family:var(--mono);font-size:11px;font-weight:800;color:#FFFFFF;background:#1A0000;border:1px solid var(--accent);border-radius:4px;padding:4px 8px;min-width:44px;text-align:center}
+.office-fx-label{font-family:var(--mono);font-style:italic;font-weight:800;color:var(--accent);font-size:12px;flex:none}
+.office-fx-input{flex:1;min-width:0;font-family:var(--mono);font-size:12px;padding:5px 8px}
+.office-fx-eval{font-family:var(--mono);font-size:11px;color:#A3A3A3;max-width:250px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}
+.office-fx-eval.error{color:#FF5555;font-weight:700}
+.office-grid-wrap{flex:1;min-height:0;overflow:auto;border:1px solid var(--border);border-top:none;background:#050505}
+.office-sheet{border-collapse:collapse;width:100%;min-width:0;table-layout:fixed}
+.office-sheet th{background:#111111;color:#A3A3A3;font-size:9.5px;font-weight:800;letter-spacing:.7px;text-transform:uppercase;padding:5px 6px;border:1px solid #1F1F1F;width:34px;text-align:center;position:sticky;top:0;z-index:2}
+.office-sheet th.corner{background:#0A0A0A}
+.office-sheet td{border:1px solid #1F1F1F;padding:0;height:28px}
+.office-cell{padding:4px 6px;font-size:12px;color:#E5E5E5;font-family:var(--mono);cursor:cell;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px}
+.office-cell:hover{background:#111111}
+.office-cell.header{background:#111111;color:#FFFFFF;font-weight:800;font-family:inherit;font-size:11px;letter-spacing:.2px}
+.office-cell.row-label{color:#FFFFFF;font-weight:600;font-family:inherit;font-size:10.5px}
+.office-cell.formula{color:#FFFFFF}
+.office-cell.selected{outline:2px solid var(--accent);outline-offset:-2px;background:#1A0000;position:relative;z-index:1}
+.office-cell.bold{background:#1A0000;color:#FFFFFF;font-weight:800;border-top:1px solid var(--accent);border-bottom:1px solid var(--accent)}
+.office-cell.bold.selected{background:#2A0000}
+.office-cell.error{color:#FF5555;font-weight:700}
+.office-cell .cell-num{display:block;text-align:right}
+.office-kpi-strip{display:flex;gap:8px;padding:10px 0 0;flex:none;flex-wrap:wrap}
+.office-kpi{background:#0A0A0A;border:1px solid var(--border);border-radius:6px;padding:8px 12px;min-width:130px;flex:1 1 130px}
+.office-kpi.accent{border-color:var(--accent);background:#120000}
+.office-kpi .k-label{font-size:9px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:#A3A3A3;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.office-kpi .k-value{font-size:16px;font-weight:800;color:#FFFFFF;font-family:var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.office-kpi.accent .k-value{color:var(--accent)}
+.office-impress-view{align-items:center;justify-content:center}
+.office-slide-shell{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;max-width:960px;margin:auto}
+.office-slide{position:relative;width:100%;aspect-ratio:16 / 9;background:#000000;border:1px solid #2A2A2A;border-radius:6px;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.7),0 0 36px rgba(255,0,0,.07);padding:5.5% 6% 5%;display:flex;flex-direction:column}
+.office-slide-accent{width:54px;height:4px;background:var(--accent);margin-bottom:18px;flex:none}
+.office-slide-title{font-size:30px;font-weight:800;color:#FFFFFF;line-height:1.15;letter-spacing:-.3px;margin-bottom:8px;flex:none}
+.office-slide-subtitle{font-size:14px;color:#A3A3A3;line-height:1.4;margin-bottom:16px;flex:none}
+.office-slide-body{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;overflow:hidden}
+.office-slide-bullets{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px}
+.office-slide-bullets li{font-size:15px;line-height:1.42;color:#E5E5E5}
+.office-slide-bullets li b{color:#FFFFFF}
+.office-slide-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.office-slide-metric{background:#111111;border:1px solid #2A2A2A;border-top:3px solid var(--accent);border-radius:5px;padding:14px 14px 12px;display:flex;flex-direction:column;gap:7px;min-width:0}
+.office-slide-metric .sm-value{font-size:24px;font-weight:800;color:var(--accent);line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.office-slide-metric .sm-label{font-size:10px;font-weight:700;letter-spacing:.7px;text-transform:uppercase;color:#A3A3A3}
+.office-slide-columns{display:grid;grid-template-columns:1fr 1px 1fr;gap:20px;flex:1;min-height:0}
+.office-slide-columns .col-divider{background:#2A2A2A}
+.office-slide-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.office-slide-steps.two-rows{grid-template-columns:repeat(4,minmax(0,1fr))}
+.office-slide-step{background:#111111;border:1px solid #2A2A2A;border-top:3px solid var(--accent);border-radius:5px;padding:12px 12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.office-slide-step .ss-num{font-size:22px;font-weight:800;color:var(--accent);line-height:1}
+.office-slide-step .ss-text{font-size:12px;line-height:1.4;color:#E5E5E5}
+.office-slide.layout-closing .office-slide-accent{margin:0 auto 20px;width:54px}
+.office-slide.layout-closing .office-slide-title,.office-slide.layout-closing .office-slide-subtitle{text-align:center}
+.office-slide.layout-closing .office-slide-body{align-items:center;text-align:center}
+.office-slide.layout-title .office-slide-accent{margin-bottom:28px;width:64px}
+.office-slide.layout-title .office-slide-title{font-size:44px}
+.office-slide.layout-title .office-slide-subtitle{font-size:17px;margin-bottom:22px}
+.office-slide-footer{position:absolute;left:6%;right:6%;bottom:3.6%;display:flex;justify-content:space-between;align-items:center;font-size:10px;color:#777777;font-family:var(--mono);letter-spacing:.2px;pointer-events:none}
+.office-slide-nav{display:flex;align-items:center;gap:12px;flex:none}
+.office-slide-counter{font-family:var(--mono);font-size:11.5px;color:#E5E5E5;min-width:90px;text-align:center}
+.office-file-chips{display:flex;flex-wrap:wrap;gap:4px}
+.office-file-chip{font-family:var(--mono);font-size:10px;color:#CFCFCF;background:#050505;border:1px solid var(--border);border-radius:3px;padding:3px 6px}
+.office-mono{font-family:var(--mono)}
+#officeInspectorWriter,#officeInspectorCalc,#officeInspectorImpress{flex-direction:column;gap:7px}
+.office-sheet-input{width:100%;border:none;background:transparent;color:inherit;font:inherit;outline:none;padding:0}
 `;
 
 //#endregion
@@ -785,23 +1090,29 @@ function buildStudioMarkup(S: Record<StudioStringKey, string>): string {
 	const e = htmlEscape;
 	return `
 	<header class="topbar">
-		<div class="brand">
-			<canvas id="brandLogo" width="44" height="34"></canvas>
-			<div>
-				<div class="brand-title">${e(S.appTitle)}</div>
-				<div class="brand-sub">${e(S.appSubtitle)}</div>
+		<div class="topbar-row-1">
+			<div class="brand">
+				<canvas id="brandLogo" width="44" height="34"></canvas>
+				<div>
+					<div class="brand-title">${e(S.appTitle)}</div>
+					<div class="brand-sub">${e(S.appSubtitle)}</div>
+				</div>
+			</div>
+			<div class="runtime-strip">
+				<div class="runtime-pill" id="pill-godot"><span class="pill-dot"></span><span class="pill-name">Godot</span><span class="pill-state">${e(S.runtimeViewportOnly)}</span></div>
+				<div class="runtime-pill" id="pill-blender"><span class="pill-dot"></span><span class="pill-name">Blender</span><span class="pill-state">${e(S.runtimeViewportOnly)}</span></div>
+				<div class="runtime-pill" id="pill-ffmpeg"><span class="pill-dot"></span><span class="pill-name">FFmpeg</span><span class="pill-state">${e(S.runtimeViewportReady)}</span></div>
+				<div class="runtime-pill" id="pill-libreoffice"><span class="pill-dot"></span><span class="pill-name">LibreOffice</span><span class="pill-state">${e(S.runtimeOfficeReady)}</span></div>
+				<button class="btn btn-ghost btn-sm" id="btnDetectRuntimes">${e(S.detectRuntimes)}</button>
 			</div>
 		</div>
-		<nav class="tabs" role="tablist">
-			<button class="tab-btn active" data-tab="godot" role="tab"><span class="tab-glyph"></span>${e(S.tabGodot)}</button>
-			<button class="tab-btn" data-tab="blender" role="tab"><span class="tab-glyph"></span>${e(S.tabBlender)}</button>
-			<button class="tab-btn" data-tab="motion" role="tab"><span class="tab-glyph"></span>${e(S.tabMotion)}</button>
-		</nav>
-		<div class="runtime-strip">
-			<div class="runtime-pill" id="pill-godot"><span class="pill-dot"></span><span class="pill-name">Godot</span><span class="pill-state">${e(S.runtimeViewportOnly)}</span></div>
-			<div class="runtime-pill" id="pill-blender"><span class="pill-dot"></span><span class="pill-name">Blender</span><span class="pill-state">${e(S.runtimeViewportOnly)}</span></div>
-			<div class="runtime-pill" id="pill-ffmpeg"><span class="pill-dot"></span><span class="pill-name">FFmpeg</span><span class="pill-state">${e(S.runtimeViewportReady)}</span></div>
-			<button class="btn btn-ghost btn-sm" id="btnDetectRuntimes">${e(S.detectRuntimes)}</button>
+		<div class="topbar-row-2">
+			<nav class="tabs" role="tablist">
+				<button class="tab-btn active" data-tab="godot" role="tab"><span class="tab-glyph"></span>${e(S.tabGodot)}</button>
+				<button class="tab-btn" data-tab="blender" role="tab"><span class="tab-glyph"></span>${e(S.tabBlender)}</button>
+				<button class="tab-btn" data-tab="motion" role="tab"><span class="tab-glyph"></span>${e(S.tabMotion)}</button>
+				<button class="tab-btn" data-tab="libreoffice" role="tab"><span class="tab-glyph"></span>${e(S.tabLibreoffice)}</button>
+			</nav>
 		</div>
 	</header>
 	<main>
@@ -1092,6 +1403,137 @@ function buildStudioMarkup(S: Record<StudioStringKey, string>): string {
 				</aside>
 			</div>
 		</section>
+
+		<!-- LibreOffice Document Core -->
+		<section class="tab-panel" id="panel-libreoffice">
+			<div class="engines-grid">
+				<aside class="side-panel">
+					<div class="section">
+						<div class="section-title">${e(S.officeModesTitle)}</div>
+						<div class="office-mode-switch" id="officeModeSwitch">
+							<button class="office-mode-btn active" data-office-mode="writer">${e(S.officeModeWriter)}</button>
+							<button class="office-mode-btn" data-office-mode="calc">${e(S.officeModeCalc)}</button>
+							<button class="office-mode-btn" data-office-mode="impress">${e(S.officeModeImpress)}</button>
+						</div>
+					</div>
+					<div class="section">
+						<div class="section-title">${e(S.officeTemplatesTitle)}</div>
+						<div class="office-template-list" id="officeTemplateList">
+							<button class="office-template-btn" data-office-template="launchSpec">${e(S.officeTemplateLaunchSpec)}</button>
+							<button class="office-template-btn" data-office-template="budgetRoi">${e(S.officeTemplateBudgetRoi)}</button>
+							<button class="office-template-btn" data-office-template="launchDeck">${e(S.officeTemplateLaunchDeck)}</button>
+							<button class="office-template-btn" data-office-template="meetingBrief">${e(S.officeTemplateMeetingBrief)}</button>
+						</div>
+					</div>
+					<div class="section">
+						<div class="section-title">${e(S.officePromptTitle)}</div>
+						<textarea id="officePrompt" class="input textarea" rows="3" placeholder="${e(S.officePromptPlaceholder)}"></textarea>
+						<button id="btnOfficeGenerate" class="btn btn-primary">${e(S.officeGenerate)}</button>
+					</div>
+					<div class="section grow">
+						<div class="section-title"><span id="officeOutlineTitle">${e(S.officeOutlineTitle)}</span> <span class="count-chip accent" id="officeOutlineCount">0</span></div>
+						<div id="officeOutlineList" class="office-outline-list"></div>
+					</div>
+					<div class="zdr-note">${e(S.zdrNote)}</div>
+				</aside>
+				<div class="center-column office-center">
+					<div class="viewport-toolbar">
+						<div class="toolbar-group">
+							<span class="hud-chip"><span class="muted">${e(S.officeModeLabel)}</span><b id="officeModeBadge">${e(S.officeModeWriter)}</b></span>
+							<span class="hud-chip"><span class="muted">${e(S.officeDocTitle)}</span><b id="officeTitleBadge">-</b></span>
+						</div>
+						<div class="hud-inline" id="officeStats"></div>
+					</div>
+					<div class="office-stage" id="officeStage">
+						<div class="office-writer-view active" id="officeWriterView">
+							<div class="office-paper" id="officeWriterPaper"></div>
+						</div>
+						<div class="office-calc-view" id="officeCalcView">
+							<div class="office-fx-bar">
+								<span class="office-cell-badge" id="officeCellBadge">B2</span>
+								<span class="office-fx-label">fx</span>
+								<input id="officeFxInput" class="input office-fx-input" spellcheck="false" autocomplete="off" />
+								<span class="office-fx-eval" id="officeFxEval"></span>
+							</div>
+							<div class="office-grid-wrap">
+								<table class="office-sheet" id="officeSheetTable"></table>
+							</div>
+							<div class="office-kpi-strip" id="officeCalcKpis"></div>
+						</div>
+						<div class="office-impress-view" id="officeImpressView">
+							<div class="office-slide-shell">
+								<div class="office-slide" id="officeSlideCanvas"></div>
+								<div class="office-slide-nav">
+									<button id="btnOfficePrevSlide" class="btn btn-secondary btn-sm">&#9664; ${e(S.officePrevSlide)}</button>
+									<span class="office-slide-counter" id="officeSlideCounter">1 / 1</span>
+									<button id="btnOfficeNextSlide" class="btn btn-secondary btn-sm">${e(S.officeNextSlide)} &#9654;</button>
+								</div>
+							</div>
+						</div>
+					</div>
+					<div class="action-bar">
+						<button id="btnOfficeWrite" class="btn btn-primary">${e(S.officeWriteDocument)}</button>
+						<button id="btnOfficeConvertPdf" class="btn btn-secondary">${e(S.officeConvertPdf)}</button>
+						<button id="btnOfficeConvertNative" class="btn btn-secondary">${e(S.officeConvertDocx)}</button>
+						<button id="btnOfficeInstall" class="btn btn-secondary">${e(S.installLibreoffice)}</button>
+					</div>
+					<div class="console-panel">
+						<div class="console-head"><span class="section-title">${e(S.consoleTitle)}</span><button id="btnOfficeClearConsole" class="link-btn">${e(S.clear)}</button></div>
+						<pre id="officeConsole" class="console-output">${e(S.noConsoleOutput)}</pre>
+					</div>
+				</div>
+				<aside class="side-panel right">
+					<div class="section" id="officeInspectorWriter">
+						<div class="section-title">${e(S.officeInspectorWriter)} <span class="count-chip accent" id="officeWriterSectionBadge">1</span></div>
+						<div class="field-row"><span class="field-label">${e(S.officeDocTitle)}</span><input id="officeDocTitleInput" class="input input-sm" /></div>
+						<div class="field-row"><span class="field-label">${e(S.officeDocSubtitle)}</span><input id="officeDocSubtitleInput" class="input input-sm" /></div>
+						<div class="field-row"><span class="field-label">${e(S.officeDocAuthor)}</span><input id="officeDocAuthorInput" class="input input-sm" /></div>
+						<div class="field-row"><span class="field-label">${e(S.officeDocDate)}</span><input id="officeDocDateInput" class="input input-sm" /></div>
+						<div class="field-group-title">${e(S.officeSectionHeading)}</div>
+						<select id="officeSectionSelect" class="input input-sm"></select>
+						<input id="officeSectionHeadingInput" class="input input-sm" />
+						<div class="field-row col"><span class="field-label">${e(S.officeSectionParagraphs)}</span><textarea id="officeSectionParagraphsInput" class="input textarea" rows="3"></textarea></div>
+						<div class="field-row col"><span class="field-label">${e(S.officeSectionBullets)}</span><textarea id="officeSectionBulletsInput" class="input textarea" rows="3"></textarea></div>
+						<div class="field-row col"><span class="field-label">${e(S.officeSectionCallout)}</span><textarea id="officeSectionCalloutInput" class="input textarea" rows="2"></textarea></div>
+					</div>
+					<div class="section" id="officeInspectorCalc" style="display:none">
+						<div class="section-title">${e(S.officeInspectorCalc)} <span class="count-chip accent" id="officeSelectedCellBadge">B2</span></div>
+						<div class="field-row col"><span class="field-label">${e(S.officeCellRaw)}</span><input id="officeCellRawInput" class="input input-sm office-mono" /></div>
+						<div class="field-row col"><span class="field-label">${e(S.officeCellEvaluated)}</span><input id="officeCellEvaluatedInput" class="input input-sm office-mono" readonly /></div>
+						<div class="field-row"><span class="field-label">${e(S.officeCellFormat)}</span>
+							<select id="officeCellFormatSelect" class="input input-sm">
+								<option value="text">${e(S.officeFormatText)}</option>
+								<option value="number">${e(S.officeFormatNumber)}</option>
+								<option value="currency">${e(S.officeFormatCurrency)}</option>
+								<option value="percent">${e(S.officeFormatPercent)}</option>
+							</select>
+						</div>
+						<div class="field-row"><span class="field-label">${e(S.officeCellBold)}</span><input id="officeCellBoldInput" type="checkbox" class="checkbox" /></div>
+					</div>
+					<div class="section" id="officeInspectorImpress" style="display:none">
+						<div class="section-title">${e(S.officeInspectorImpress)} <span class="count-chip accent" id="officeSlideCountBadge">1 / 1</span></div>
+						<div class="field-row col"><span class="field-label">${e(S.officeSlideTitle)}</span><input id="officeSlideTitleInput" class="input input-sm" /></div>
+						<div class="field-row col"><span class="field-label">${e(S.officeSlideSubtitle)}</span><input id="officeSlideSubtitleInput" class="input input-sm" /></div>
+						<div class="field-row"><span class="field-label">${e(S.officeSlideLayout)}</span>
+							<select id="officeSlideLayoutSelect" class="input input-sm">
+								<option value="title">${e(S.officeLayoutTitle)}</option>
+								<option value="metrics">${e(S.officeLayoutMetrics)}</option>
+								<option value="two-column">${e(S.officeLayoutTwoColumn)}</option>
+								<option value="roadmap">${e(S.officeLayoutRoadmap)}</option>
+								<option value="closing">${e(S.officeLayoutClosing)}</option>
+							</select>
+						</div>
+						<div class="field-row col"><span class="field-label">${e(S.officeSlideBullets)}</span><textarea id="officeSlideBulletsInput" class="input textarea" rows="4"></textarea></div>
+						<div class="field-row col"><span class="field-label">${e(S.officeSpeakerNotes)}</span><input id="officeSlideFooterInput" class="input input-sm" /></div>
+						<div class="btn-row"><button id="btnOfficeAddSlide" class="btn btn-secondary btn-sm">${e(S.officeAddSlide)}</button><button id="btnOfficeDeleteSlide" class="btn btn-danger btn-sm">${e(S.officeDeleteSlide)}</button></div>
+					</div>
+					<div class="section grow">
+						<div class="section-title">${e(S.generatedFiles)}</div>
+						<div class="office-file-chips" id="officeFileChips"></div>
+					</div>
+				</aside>
+			</div>
+		</section>
 	</main>
 	<div id="toast"></div>`;
 }
@@ -1102,12 +1544,61 @@ function buildStudioMarkup(S: Record<StudioStringKey, string>): string {
 
 function buildStudioData(language: string): Record<string, unknown> {
 	const strings = getStrings(language);
+	const isTr = isTurkishLanguage(language);
 	const godotBundle: IGodotProjectBundle = scaffoldGodotProject('O Code 2D Platformer', '2d-platformer');
 	const logoScene = createOCodeLogoScene();
 	const logoParts = createOCode3DLogoParts();
 	const motionPresets: IMotionComposition[] = getMotionPresets();
+
+	const writerDoc = getDefaultWriterDocument(isTr);
+	const calcSheet = getDefaultSpreadsheet(isTr);
+	const deck = getDefaultPresentation(isTr);
+
+	const launchSpecSlug = 'o-code-launch-spec';
+	const budgetRoiSlug = 'o-code-budget-roi';
+	const launchDeckSlug = 'o-code-launch-deck';
+	const meetingBrief = generateOfficeFromPrompt(
+		isTr ? 'Toplant\u0131 \u00f6zeti ve eylem maddeleri' : 'Meeting Brief with Action Items and Decisions',
+		'writer',
+	);
+	const launchSpecBundle: ILibreOfficeOfficeBundle = {
+		mode: 'writer',
+		slug: launchSpecSlug,
+		title: writerDoc.title,
+		document: writerDoc,
+		files: {
+			[`${launchSpecSlug}.fodt`]: serializeFodt(writerDoc),
+			[`${launchSpecSlug}.md`]: serializeWriterMarkdown(writerDoc),
+		},
+		primaryFile: `${launchSpecSlug}.fodt`,
+		summary: writerDoc.title,
+	};
+	const budgetRoiBundle: ILibreOfficeOfficeBundle = {
+		mode: 'calc',
+		slug: budgetRoiSlug,
+		title: calcSheet.name,
+		spreadsheet: calcSheet,
+		files: {
+			[`${budgetRoiSlug}.fods`]: serializeFods(calcSheet),
+			[`${budgetRoiSlug}.csv`]: serializeCsv(calcSheet),
+		},
+		primaryFile: `${budgetRoiSlug}.fods`,
+		summary: calcSheet.name,
+	};
+	const launchDeckBundle: ILibreOfficeOfficeBundle = {
+		mode: 'impress',
+		slug: launchDeckSlug,
+		title: deck.title,
+		presentation: deck,
+		files: {
+			[`${launchDeckSlug}.fodp`]: serializeFodp(deck),
+		},
+		primaryFile: `${launchDeckSlug}.fodp`,
+		summary: deck.title,
+	};
+
 	return {
-		lang: isTurkishLanguage(language) ? 'tr' : 'en',
+		lang: isTr ? 'tr' : 'en',
 		logoGrid: getOCodeLogoGrid(),
 		strings,
 		godot: godotBundle,
@@ -1127,6 +1618,20 @@ function buildStudioData(language: string): Record<string, unknown> {
 		},
 		motion: {
 			presets: motionPresets,
+		},
+		office: {
+			mode: 'writer',
+			slug: launchSpecSlug,
+			title: writerDoc.title,
+			writer: writerDoc,
+			calc: calcSheet,
+			impress: deck,
+			templates: {
+				launchSpec: launchSpecBundle,
+				budgetRoi: budgetRoiBundle,
+				launchDeck: launchDeckBundle,
+				meetingBrief,
+			},
 		},
 	};
 }
@@ -3413,8 +3918,1149 @@ function bindMotionInspector(){
 }
 /* === MOTION_SECTION_END === */
 
+/* === LIBREOFFICE_SECTION_BEGIN === */
+var OFFICE_MODE_LABEL_KEYS = { writer: 'officeModeWriter', calc: 'officeModeCalc', impress: 'officeModeImpress' };
+var OFFICE_NATIVE_LABEL_KEYS = { writer: 'officeConvertDocx', calc: 'officeConvertXlsx', impress: 'officeConvertPptx' };
+var OFFICE_NATIVE_FORMATS = { writer: 'docx', calc: 'xlsx', impress: 'pptx' };
+var officeState = {
+  mode: (DATA.office && DATA.office.mode) || 'writer',
+  slug: (DATA.office && DATA.office.slug) || 'o-code-launch-spec',
+  title: (DATA.office && DATA.office.title) || 'O Code Office Document',
+  writer: quickClone(DATA.office && DATA.office.writer ? DATA.office.writer : { title: 'O Code', subtitle: '', author: 'O Code', date: '', sections: [] }),
+  spreadsheet: quickClone(DATA.office && DATA.office.calc ? DATA.office.calc : { name: 'Sheet', columns: ['A', 'B', 'C', 'D', 'E'], rows: 6, cells: {} }),
+  presentation: quickClone(DATA.office && DATA.office.impress ? DATA.office.impress : { title: 'Presentation', author: 'O Code', aspectRatio: '16:9', slides: [] }),
+  templates: (DATA.office && DATA.office.templates) || {},
+  selectedCell: 'B2',
+  selectedSection: 0,
+  activeSlide: 0,
+  calcEvaluation: null
+};
+
+function officeAttr(value){
+  return String(value === undefined || value === null ? '' : value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function officeRefParts(ref){
+  var m = /^([A-Za-z]{1,3})([1-9][0-9]{0,5})$/.exec(String(ref || '').trim());
+  if(!m) return null;
+  var letters = m[1].toUpperCase(), col = 0;
+  for(var i = 0; i < letters.length; i++) col = col * 26 + (letters.charCodeAt(i) - 64);
+  return { col: col - 1, row: parseInt(m[2], 10), letters: letters };
+}
+function officeColLetters(index){
+  var remaining = index >= 0 ? index : 0, letters = '';
+  while(true){
+    letters = String.fromCharCode(65 + (remaining % 26)) + letters;
+    remaining = Math.floor(remaining / 26) - 1;
+    if(remaining < 0) break;
+  }
+  return letters;
+}
+function officeGroupDigits(digits){
+  var out = '', count = 0;
+  for(var i = digits.length - 1; i >= 0; i--){
+    out = digits.charAt(i) + out;
+    count++;
+    if(count === 3 && i > 0){ out = ',' + out; count = 0; }
+  }
+  return out;
+}
+function officeFormatNumber(value, maxDecimals){
+  if(!isFinite(value)) return '#ERROR!';
+  var decimals = maxDecimals === undefined ? 2 : maxDecimals;
+  var neg = value < 0, abs = Math.abs(value), factor = Math.pow(10, decimals);
+  var rounded = Math.round(abs * factor + 1e-9) / factor;
+  var fixed = rounded.toFixed(decimals);
+  var dot = fixed.indexOf('.');
+  var intPart = dot >= 0 ? fixed.slice(0, dot) : fixed;
+  var frac = dot >= 0 ? fixed.slice(dot + 1).replace(/0+$/, '') : '';
+  var grouped = officeGroupDigits(intPart);
+  var body = frac ? grouped + '.' + frac : grouped;
+  return (neg && rounded !== 0 ? '-' : '') + body;
+}
+function officeTokenize(input){
+  var tokens = [], i = 0;
+  while(i < input.length){
+    var ch = input.charAt(i);
+    if(ch === ' ' || ch === '\t' || ch === '\r' || ch === '\n'){ i++; continue; }
+    if(ch === '"'){
+      var text = ''; i++; var closed = false;
+      while(i < input.length){
+        var c = input.charAt(i);
+        if(c === '"'){
+          if(input.charAt(i + 1) === '"'){ text += '"'; i += 2; continue; }
+          i++; closed = true; break;
+        }
+        text += c; i++;
+      }
+      if(!closed) return null;
+      tokens.push({ k: 'str', v: text }); continue;
+    }
+    if((ch >= '0' && ch <= '9') || (ch === '.' && input.charAt(i + 1) >= '0' && input.charAt(i + 1) <= '9')){
+      var start = i;
+      while(i < input.length && ((input.charAt(i) >= '0' && input.charAt(i) <= '9') || input.charAt(i) === '.')) i++;
+      var numText = input.slice(start, i);
+      if(!isFinite(parseFloat(numText))) return null;
+      tokens.push({ k: 'num', v: parseFloat(numText) }); continue;
+    }
+    if((ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') || ch === '_' || ch === '$'){
+      var s2 = i + 1;
+      while(s2 < input.length){
+        var nc = input.charAt(s2);
+        if((nc >= 'A' && nc <= 'Z') || (nc >= 'a' && nc <= 'z') || (nc >= '0' && nc <= '9') || nc === '_' || nc === '$' || nc === '.') s2++;
+        else break;
+      }
+      tokens.push({ k: 'id', v: input.slice(i, s2) }); i = s2; continue;
+    }
+    var two = input.slice(i, i + 2);
+    if(two === '>=' || two === '<=' || two === '!=' || two === '<>'){ tokens.push({ k: 'op', v: two }); i += 2; continue; }
+    if(ch === '+' || ch === '-' || ch === '*' || ch === '/' || ch === '=' || ch === '<' || ch === '>' || ch === '&'){ tokens.push({ k: 'op', v: ch }); i++; continue; }
+    if(ch === '('){ tokens.push({ k: 'lp' }); i++; continue; }
+    if(ch === ')'){ tokens.push({ k: 'rp' }); i++; continue; }
+    if(ch === ','){ tokens.push({ k: 'comma' }); i++; continue; }
+    if(ch === ':'){ tokens.push({ k: 'colon' }); i++; continue; }
+    return null;
+  }
+  return tokens;
+}
+function officeParseFormula(input){
+  var tokens = officeTokenize(input);
+  if(!tokens || !tokens.length) return null;
+  var pos = 0;
+  function peek(){ return tokens[pos]; }
+  function take(){ return tokens[pos++]; }
+  function parseComparison(){
+    var left = parseAdditive(); if(!left) return null;
+    var nx = peek();
+    if(nx && nx.k === 'op' && (nx.v === '=' || nx.v === '!=' || nx.v === '<>' || nx.v === '<' || nx.v === '>' || nx.v === '<=' || nx.v === '>=')){
+      var op = take().v; var right = parseAdditive(); if(!right) return null;
+      return { k: 'bin', op: op, left: left, right: right };
+    }
+    return left;
+  }
+  function parseAdditive(){
+    var left = parseMultiplicative(); if(!left) return null;
+    while(true){
+      var nx = peek();
+      if(nx && nx.k === 'op' && (nx.v === '+' || nx.v === '-')){
+        var op = take().v; var right = parseMultiplicative(); if(!right) return null;
+        left = { k: 'bin', op: op, left: left, right: right }; continue;
+      }
+      break;
+    }
+    return left;
+  }
+  function parseMultiplicative(){
+    var left = parseUnary(); if(!left) return null;
+    while(true){
+      var nx = peek();
+      if(nx && nx.k === 'op' && (nx.v === '*' || nx.v === '/')){
+        var op = take().v; var right = parseUnary(); if(!right) return null;
+        left = { k: 'bin', op: op, left: left, right: right }; continue;
+      }
+      break;
+    }
+    return left;
+  }
+  function parseUnary(){
+    var nx = peek();
+    if(nx && nx.k === 'op' && (nx.v === '-' || nx.v === '+')){
+      var op = take().v; var operand = parseUnary(); if(!operand) return null;
+      return { k: 'un', op: op, operand: operand };
+    }
+    return parsePrimary();
+  }
+  function parsePrimary(){
+    var t = peek(); if(!t) return null;
+    if(t.k === 'num'){ take(); return { k: 'num', v: t.v }; }
+    if(t.k === 'str'){ take(); return { k: 'str', v: t.v }; }
+    if(t.k === 'lp'){
+      take(); var inner = parseComparison(); if(!inner || !peek() || peek().k !== 'rp') return null;
+      take(); return inner;
+    }
+    if(t.k === 'id'){
+      take(); var upper = t.v.toUpperCase();
+      if(peek() && peek().k === 'lp'){
+        take(); var args = [];
+        if(!peek() || peek().k !== 'rp'){
+          while(true){
+            var arg = parseComparison(); if(!arg) return null;
+            args.push(arg);
+            if(peek() && peek().k === 'comma'){ take(); continue; }
+            break;
+          }
+        }
+        if(!peek() || peek().k !== 'rp') return null;
+        take();
+        return { k: 'call', name: upper, args: args };
+      }
+      if(peek() && peek().k === 'colon'){
+        take(); var endTok = peek(); if(!endTok || endTok.k !== 'id') return null;
+        take();
+        var a = officeRefParts(t.v), b = officeRefParts(endTok.v); if(!a || !b) return null;
+        return { k: 'range', sc: Math.min(a.col, b.col), sr: Math.min(a.row, b.row), ec: Math.max(a.col, b.col), er: Math.max(a.row, b.row) };
+      }
+      if(upper === 'TRUE') return { k: 'bool', v: true };
+      if(upper === 'FALSE') return { k: 'bool', v: false };
+      var ref = officeRefParts(t.v);
+      if(ref) return { k: 'ref', ref: ref.letters + ref.row };
+      return { k: 'err', v: '#ERROR!' };
+    }
+    return null;
+  }
+  var node = parseComparison();
+  if(!node || pos !== tokens.length) return null;
+  return node;
+}
+function officeFormatCell(value, format){
+  if(value.k === 'err') return { value: value.v, display: value.v, error: true };
+  if(value.k === 'bool') return { value: value.v ? 1 : 0, display: value.v ? 'TRUE' : 'FALSE', error: false };
+  if(value.k === 'str') return { value: value.v, display: value.v, error: false };
+  var num = value.v;
+  if(!isFinite(num)) return { value: '#ERROR!', display: '#ERROR!', error: true };
+  if(format === 'currency'){
+    var fixed = Math.abs(num).toFixed(2).split('.');
+    return { value: num, display: (num < 0 ? '-' : '') + '$' + officeGroupDigits(fixed[0]) + '.' + fixed[1], error: false };
+  }
+  if(format === 'percent') return { value: num, display: officeFormatNumber(num, 2) + '%', error: false };
+  if(format === 'text') return { value: num, display: Number.isInteger(num) ? String(num) : String(Math.round(num * 1e6) / 1e6), error: false };
+  return { value: num, display: officeFormatNumber(num, 2), error: false };
+}
+function officeEvaluateSheet(sheet){
+  var cache = {}, evaluating = {}, evaluated = {}, formulaCount = 0, errorCount = 0;
+  function normRef(ref){
+    var p = officeRefParts(ref);
+    return p ? p.letters + p.row : String(ref || '').toUpperCase();
+  }
+  function lookupCell(ref){
+    var p = officeRefParts(ref); if(!p) return { raw: '', cell: null };
+    var key = p.letters + p.row;
+    var explicit = (sheet.cells && (sheet.cells[key] || sheet.cells[key.toLowerCase()])) || null;
+    if(p.row === 1 && p.col >= 0 && p.col < (sheet.columns || []).length){
+      return { raw: explicit ? explicit.raw : (sheet.columns[p.col] || ''), cell: explicit };
+    }
+    return { raw: explicit ? explicit.raw : '', cell: explicit };
+  }
+  function err(code){ return { k: 'err', v: code }; }
+  function toNum(v){
+    if(v.k === 'num') return v.v;
+    if(v.k === 'bool') return v.v ? 1 : 0;
+    if(v.k === 'err') return v.v;
+    var t = String(v.v).trim();
+    if(t === '') return 0;
+    var n = Number(t.split(',').join(''));
+    return isFinite(n) ? n : '#ERROR!';
+  }
+  function resolveRef(ref){
+    var key = normRef(ref);
+    if(Object.prototype.hasOwnProperty.call(cache, key)) return cache[key];
+    if(evaluating[key]) return err('#CYCLE!');
+    var found = lookupCell(key);
+    if(!found.cell && found.raw === ''){ cache[key] = { k: 'num', v: 0 }; return cache[key]; }
+    if(found.cell && found.cell.error){ var e = err(found.cell.error); cache[key] = e; return e; }
+    var raw = found.raw === undefined || found.raw === null ? '' : String(found.raw);
+    var trimmed = raw.trim();
+    var val;
+    if(trimmed.charAt(0) === '='){
+      evaluating[key] = true;
+      try { val = evalFormula(trimmed); } catch(ex){ val = err('#ERROR!'); }
+      evaluating[key] = false;
+      cache[key] = val; return val;
+    }
+    if(found.cell && found.cell.format === 'text'){ val = { k: 'str', v: raw }; }
+    else if(trimmed === ''){ val = found.cell ? { k: 'str', v: '' } : { k: 'num', v: 0 }; }
+    else {
+      var cleaned = trimmed.split(',').join('');
+      if(cleaned !== '' && isFinite(Number(cleaned)) && cleaned.charAt(0) !== '+'){ val = { k: 'num', v: Number(cleaned) }; }
+      else { val = { k: 'str', v: raw }; }
+    }
+    cache[key] = val; return val;
+  }
+  function evalFormula(rawFormula){
+    var node = officeParseFormula(rawFormula.replace(/^=/, ''));
+    if(!node) return err('#ERROR!');
+    try { return evalNode(node); } catch(ex){ return err('#ERROR!'); }
+  }
+  function evalNode(node){
+    if(node.k === 'num') return { k: 'num', v: node.v };
+    if(node.k === 'str') return { k: 'str', v: node.v };
+    if(node.k === 'bool') return { k: 'bool', v: node.v };
+    if(node.k === 'err') return err(node.v);
+    if(node.k === 'ref') return resolveRef(node.ref);
+    if(node.k === 'range') return err('#ERROR!');
+    if(node.k === 'un'){
+      var ov = evalNode(node.operand); if(ov.k === 'err') return ov;
+      var on = toNum(ov); if(typeof on === 'string') return err(on);
+      return { k: 'num', v: node.op === '-' ? -on : on };
+    }
+    if(node.k === 'bin'){
+      if(node.op === '=' || node.op === '!=' || node.op === '<>' || node.op === '<' || node.op === '>' || node.op === '<=' || node.op === '>='){
+        var l = evalNode(node.left); if(l.k === 'err') return l;
+        var r = evalNode(node.right); if(r.k === 'err') return r;
+        if(node.op === '=' || node.op === '!=' || node.op === '<>'){
+          var eq;
+          if(l.k === 'num' && r.k === 'num') eq = l.v === r.v;
+          else if(l.k === 'str' && r.k === 'str') eq = l.v.toLowerCase() === r.v.toLowerCase();
+          else if(l.k === 'bool' && r.k === 'bool') eq = l.v === r.v;
+          else { var ln1 = toNum(l), rn1 = toNum(r); eq = typeof ln1 === 'number' && typeof rn1 === 'number' ? ln1 === rn1 : false; }
+          return { k: 'bool', v: node.op === '=' ? eq : !eq };
+        }
+        var ln2 = toNum(l), rn2 = toNum(r);
+        if(typeof ln2 === 'string') return err(ln2);
+        if(typeof rn2 === 'string') return err(rn2);
+        if(node.op === '>') return { k: 'bool', v: ln2 > rn2 };
+        if(node.op === '<') return { k: 'bool', v: ln2 < rn2 };
+        if(node.op === '>=') return { k: 'bool', v: ln2 >= rn2 };
+        if(node.op === '<=') return { k: 'bool', v: ln2 <= rn2 };
+        return err('#ERROR!');
+      }
+      var lv = evalNode(node.left); if(lv.k === 'err') return lv;
+      var rv = evalNode(node.right); if(rv.k === 'err') return rv;
+      var a = toNum(lv); if(typeof a === 'string') return err(a);
+      var b = toNum(rv); if(typeof b === 'string') return err(b);
+      if(node.op === '+') return { k: 'num', v: a + b };
+      if(node.op === '-') return { k: 'num', v: a - b };
+      if(node.op === '*') return { k: 'num', v: a * b };
+      if(node.op === '/') return b === 0 ? err('#DIV/0!') : { k: 'num', v: a / b };
+      return err('#ERROR!');
+    }
+    if(node.k === 'call'){
+      var name = node.name;
+      if(name === 'IF'){
+        if(node.args.length < 2 || node.args.length > 3) return err('#ERROR!');
+        var cond = evalNode(node.args[0]); if(cond.k === 'err') return cond;
+        var truthy = cond.k === 'bool' ? cond.v : cond.k === 'num' ? cond.v !== 0 : String(cond.v).length > 0;
+        if(truthy) return evalNode(node.args[1]);
+        return node.args.length === 3 ? evalNode(node.args[2]) : { k: 'bool', v: false };
+      }
+      if(name === 'ROUND'){
+        if(node.args.length < 1 || node.args.length > 2) return err('#ERROR!');
+        var v = evalNode(node.args[0]); if(v.k === 'err') return v;
+        var n = toNum(v); if(typeof n === 'string') return err(n);
+        var digits = 0;
+        if(node.args.length === 2){
+          var dv = evalNode(node.args[1]); if(dv.k === 'err') return dv;
+          var dn = toNum(dv); if(typeof dn === 'string') return err(dn);
+          digits = Math.max(-6, Math.min(6, Math.trunc(dn)));
+        }
+        var factor = Math.pow(10, digits);
+        var rounded = n < 0 ? -Math.round(Math.abs(n) * factor) / factor : Math.round(n * factor) / factor;
+        return { k: 'num', v: rounded };
+      }
+      if(name === 'ABS'){
+        if(node.args.length !== 1) return err('#ERROR!');
+        var av = evalNode(node.args[0]); if(av.k === 'err') return av;
+        var an = toNum(av); if(typeof an === 'string') return err(an);
+        return { k: 'num', v: Math.abs(an) };
+      }
+      if(name === 'SUM' || name === 'AVG' || name === 'AVERAGE' || name === 'MIN' || name === 'MAX' || name === 'COUNT'){
+        var numbers = [];
+        for(var ai = 0; ai < node.args.length; ai++){
+          var arg = node.args[ai];
+          if(arg.k === 'range'){
+            for(var rr = arg.sr; rr <= arg.er; rr++){
+              for(var cc = arg.sc; cc <= arg.ec; cc++){
+                var cellVal = resolveRef(officeColLetters(cc) + rr);
+                if(cellVal.k === 'err'){
+                  if(cellVal.v === '#CYCLE!' || cellVal.v === '#DIV/0!') return cellVal;
+                  continue;
+                }
+                if(cellVal.k === 'num') numbers.push(cellVal.v);
+              }
+            }
+          } else {
+            var sv = evalNode(arg); if(sv.k === 'err') return sv;
+            if(sv.k === 'num') numbers.push(sv.v);
+            else if(name !== 'COUNT' && sv.k === 'str'){
+              var svTrim = sv.v.trim();
+              if(svTrim !== ''){ var scv = Number(svTrim.split(',').join('')); if(isFinite(scv)) numbers.push(scv); }
+            }
+          }
+        }
+        if(name === 'COUNT') return { k: 'num', v: numbers.length };
+        var total = 0;
+        for(var si = 0; si < numbers.length; si++) total += numbers[si];
+        if(name === 'SUM') return { k: 'num', v: total };
+        if(name === 'AVG' || name === 'AVERAGE'){ if(!numbers.length) return err('#DIV/0!'); return { k: 'num', v: total / numbers.length }; }
+        if(name === 'MIN'){ if(!numbers.length) return { k: 'num', v: 0 }; return { k: 'num', v: Math.min.apply(Math, numbers) }; }
+        if(name === 'MAX'){ if(!numbers.length) return { k: 'num', v: 0 }; return { k: 'num', v: Math.max.apply(Math, numbers) }; }
+      }
+      return err('#ERROR!');
+    }
+    return err('#ERROR!');
+  }
+  var rawKeys = [];
+  var sourceKeys = Object.keys(sheet.cells || {});
+  for(var ki = 0; ki < sourceKeys.length; ki++){
+    var nk = normRef(sourceKeys[ki]);
+    if(rawKeys.indexOf(nk) < 0) rawKeys.push(nk);
+  }
+  rawKeys.sort(function(a, b){
+    var pa = officeRefParts(a), pb = officeRefParts(b);
+    if(!pa || !pb) return a < b ? -1 : a > b ? 1 : 0;
+    return pa.row - pb.row || pa.col - pb.col;
+  });
+  for(var k = 0; k < rawKeys.length; k++){
+    var refKey = rawKeys[k];
+    var src = sheet.cells[refKey] || sheet.cells[refKey.toLowerCase()];
+    if(!src) continue;
+    var raw = src.raw === undefined || src.raw === null ? '' : String(src.raw);
+    var isFormula = raw.trim().charAt(0) === '=';
+    if(isFormula) formulaCount++;
+    var val2;
+    if(src.error) val2 = err(src.error);
+    else if(isFormula){
+      evaluating[refKey] = true;
+      try { val2 = evalFormula(raw.trim()); } catch(ex2){ val2 = err('#ERROR!'); }
+      evaluating[refKey] = false;
+      cache[refKey] = val2;
+    } else {
+      val2 = resolveRef(refKey);
+    }
+    var fmt = officeFormatCell(val2, src.format);
+    if(fmt.error) errorCount++;
+    evaluated[refKey] = fmt;
+  }
+  return { evaluated: evaluated, formulaCount: formulaCount, errorCount: errorCount };
+}
+
+/* --- Office state helpers --- */
+function officeCurrentTitle(){
+  if(officeState.mode === 'writer') return officeState.writer.title || '';
+  if(officeState.mode === 'calc') return officeState.spreadsheet.name || '';
+  return officeState.presentation.title || '';
+}
+function officeFileNames(){
+  var slug = officeState.slug || 'o-code-office';
+  if(officeState.mode === 'writer') return [slug + '.fodt', slug + '.md'];
+  if(officeState.mode === 'calc') return [slug + '.fods', slug + '.csv'];
+  return [slug + '.fodp'];
+}
+function officeWordCount(){
+  var doc = officeState.writer || { sections: [] };
+  var parts = [doc.title || '', doc.subtitle || ''];
+  var sections = doc.sections || [];
+  for(var i = 0; i < sections.length; i++){
+    parts.push(sections[i].heading || '');
+    var paragraphs = sections[i].paragraphs || [];
+    for(var p = 0; p < paragraphs.length; p++) parts.push(paragraphs[p]);
+    var bullets = sections[i].bullets || [];
+    for(var b = 0; b < bullets.length; b++) parts.push(bullets[b]);
+    if(sections[i].callout) parts.push(sections[i].callout);
+  }
+  var joined = parts.join(' ').trim();
+  return joined ? joined.split(/\s+/).length : 0;
+}
+function applyOfficeBundle(bundle){
+  if(!bundle || !bundle.mode) return;
+  if(bundle.mode === 'writer' && bundle.document){
+    officeState.writer = quickClone(bundle.document);
+    officeState.selectedSection = 0;
+  } else if(bundle.mode === 'calc' && bundle.spreadsheet){
+    officeState.spreadsheet = quickClone(bundle.spreadsheet);
+    officeState.selectedCell = 'B2';
+  } else if(bundle.mode === 'impress' && bundle.presentation){
+    officeState.presentation = quickClone(bundle.presentation);
+    officeState.activeSlide = 0;
+  }
+  officeState.mode = bundle.mode;
+  if(bundle.slug) officeState.slug = bundle.slug;
+  if(bundle.title) officeState.title = bundle.title;
+  var totalSlides = (officeState.presentation.slides || []).length;
+  if(officeState.activeSlide >= totalSlides) officeState.activeSlide = Math.max(0, totalSlides - 1);
+  var totalSections = (officeState.writer.sections || []).length;
+  if(officeState.selectedSection >= totalSections) officeState.selectedSection = Math.max(0, totalSections - 1);
+  refreshOfficeUI();
+}
+function defaultOfficeSlugForMode(mode){
+  if(mode === 'calc') return 'o-code-budget-roi';
+  if(mode === 'impress') return 'o-code-launch-deck';
+  return 'o-code-launch-spec';
+}
+function setOfficeMode(mode){
+  if(mode !== 'writer' && mode !== 'calc' && mode !== 'impress') mode = 'writer';
+  if(officeState.mode !== mode){
+    officeState.mode = mode;
+    officeState.slug = defaultOfficeSlugForMode(mode);
+    officeState.title = officeCurrentTitle();
+  }
+  refreshOfficeUI();
+}
+function refreshOfficeUI(){
+  var mode = officeState.mode;
+  document.querySelectorAll('.office-mode-btn').forEach(function(btn){
+    btn.classList.toggle('active', btn.getAttribute('data-office-mode') === mode);
+  });
+  var modeBadge = $('officeModeBadge');
+  if(modeBadge) modeBadge.textContent = T(OFFICE_MODE_LABEL_KEYS[mode] || 'officeModeWriter');
+  var titleBadge = $('officeTitleBadge');
+  if(titleBadge){
+    var titleText = officeCurrentTitle();
+    titleBadge.textContent = titleText.length > 34 ? titleText.slice(0, 31) + '...' : titleText;
+  }
+  var wView = $('officeWriterView'); if(wView) wView.classList.toggle('active', mode === 'writer');
+  var cView = $('officeCalcView'); if(cView) cView.classList.toggle('active', mode === 'calc');
+  var iView = $('officeImpressView'); if(iView) iView.classList.toggle('active', mode === 'impress');
+  var wInsp = $('officeInspectorWriter'); if(wInsp) wInsp.style.display = mode === 'writer' ? 'flex' : 'none';
+  var cInsp = $('officeInspectorCalc'); if(cInsp) cInsp.style.display = mode === 'calc' ? 'flex' : 'none';
+  var iInsp = $('officeInspectorImpress'); if(iInsp) iInsp.style.display = mode === 'impress' ? 'flex' : 'none';
+  var nativeBtn = $('btnOfficeConvertNative');
+  if(nativeBtn) nativeBtn.textContent = T(OFFICE_NATIVE_LABEL_KEYS[mode] || 'officeConvertDocx');
+  var chips = $('officeFileChips');
+  if(chips){
+    chips.innerHTML = officeFileNames().map(function(name){ return '<span class="office-file-chip">' + escapeHtml(name) + '</span>'; }).join('');
+  }
+  renderOfficeOutline();
+  renderOfficeStats();
+  if(mode === 'writer'){
+    renderOfficeWriterPreview();
+    populateOfficeWriterInspector();
+  } else if(mode === 'calc'){
+    recalcOfficeCalc();
+    selectOfficeCell(officeState.selectedCell, true);
+  } else {
+    renderOfficeImpressSlide();
+    populateOfficeImpressInspector();
+  }
+}
+function renderOfficeStats(){
+  var el = $('officeStats'); if(!el) return;
+  var chips = [];
+  if(officeState.mode === 'writer'){
+    chips.push({ label: T('officeWordCount'), value: String(officeWordCount()) });
+    chips.push({ label: T('officeSectionCount'), value: String((officeState.writer.sections || []).length) });
+  } else if(officeState.mode === 'calc'){
+    var evalData = officeState.calcEvaluation || officeEvaluateSheet(officeState.spreadsheet);
+    officeState.calcEvaluation = evalData;
+    chips.push({ label: T('officeFormulaCount'), value: String(evalData.formulaCount) });
+    chips.push({ label: T('officeErrorCount'), value: String(evalData.errorCount) });
+    var totalRows = officeState.spreadsheet.rows || 0;
+    chips.push({ label: T('officeRowsLabel'), value: String(totalRows) });
+  } else {
+    var slides = officeState.presentation.slides || [];
+    chips.push({ label: T('officeSlideFilmstrip'), value: String(slides.length) });
+    chips.push({ label: T('officeSlideCounter').replace('{0}', String(officeState.activeSlide + 1)).replace('{1}', String(Math.max(1, slides.length))), value: '' });
+  }
+  el.innerHTML = chips.map(function(chip){
+    if(!chip.value && chip.label) return '<span class="hud-chip"><b>' + escapeHtml(chip.label) + '</b></span>';
+    return '<span class="hud-chip"><span class="muted">' + escapeHtml(chip.label) + '</span><b>' + escapeHtml(chip.value) + '</b></span>';
+  }).join('');
+}
+
+/* --- Writer preview & inspector --- */
+function renderOfficeWriterPreview(){
+  var el = $('officeWriterPaper'); if(!el) return;
+  var doc = officeState.writer || { title: '', subtitle: '', author: '', date: '', sections: [] };
+  var html = '<div class="office-paper-accent"></div>';
+  html += '<h1 class="office-doc-h1">' + escapeHtml(doc.title || '') + '</h1>';
+  if(doc.subtitle) html += '<p class="office-doc-subtitle">' + escapeHtml(doc.subtitle) + '</p>';
+  html += '<div class="office-doc-meta">' + escapeHtml(doc.author || '') + ' \u00b7 ' + escapeHtml(doc.date || '') + '</div>';
+  var metrics = doc.summaryMetrics || [];
+  if(metrics.length){
+    html += '<div class="office-doc-metrics">';
+    for(var m = 0; m < metrics.length; m++){
+      html += '<div class="office-doc-metric"><div class="m-label">' + escapeHtml(metrics[m].label) + '</div><div class="m-value">' + escapeHtml(metrics[m].value) + '</div></div>';
+    }
+    html += '</div>';
+  }
+  var sections = doc.sections || [];
+  for(var s = 0; s < sections.length; s++){
+    var sec = sections[s];
+    var selected = s === officeState.selectedSection ? ' selected' : '';
+    html += '<section class="office-doc-section' + selected + '" data-office-section="' + s + '">';
+    html += '<h2>' + escapeHtml(sec.heading || '') + '</h2>';
+    var paragraphs = sec.paragraphs || [];
+    for(var p = 0; p < paragraphs.length; p++) html += '<p>' + escapeHtml(paragraphs[p]) + '</p>';
+    var bullets = sec.bullets || [];
+    if(bullets.length){
+      html += '<ul>';
+      for(var b = 0; b < bullets.length; b++) html += '<li>' + escapeHtml(bullets[b]) + '</li>';
+      html += '</ul>';
+    }
+    if(sec.callout) html += '<div class="office-doc-callout">' + escapeHtml(sec.callout) + '</div>';
+    html += '</section>';
+  }
+  el.innerHTML = html;
+  el.querySelectorAll('[data-office-section]').forEach(function(node){
+    node.addEventListener('click', function(){
+      var idx = parseInt(node.getAttribute('data-office-section'), 10) || 0;
+      officeState.selectedSection = idx;
+      renderOfficeWriterPreview();
+      populateOfficeWriterInspector();
+    });
+  });
+}
+function populateOfficeWriterInspector(){
+  var doc = officeState.writer || {};
+  var titleInput = $('officeDocTitleInput'); if(titleInput) titleInput.value = doc.title || '';
+  var subInput = $('officeDocSubtitleInput'); if(subInput) subInput.value = doc.subtitle || '';
+  var authorInput = $('officeDocAuthorInput'); if(authorInput) authorInput.value = doc.author || '';
+  var dateInput = $('officeDocDateInput'); if(dateInput) dateInput.value = doc.date || '';
+  var sections = doc.sections || [];
+  if(officeState.selectedSection >= sections.length) officeState.selectedSection = Math.max(0, sections.length - 1);
+  if(officeState.selectedSection < 0) officeState.selectedSection = 0;
+  var select = $('officeSectionSelect');
+  if(select){
+    select.innerHTML = sections.map(function(sec, idx){
+      return '<option value="' + idx + '">' + escapeHtml((idx + 1) + '. ' + (sec.heading || '')) + '</option>';
+    }).join('');
+    select.value = String(officeState.selectedSection || 0);
+  }
+  var badge = $('officeWriterSectionBadge');
+  if(badge) badge.textContent = sections.length ? String(officeState.selectedSection + 1) + ' / ' + sections.length : '0';
+  var sec = sections[officeState.selectedSection];
+  var headingInput = $('officeSectionHeadingInput'); if(headingInput) headingInput.value = sec ? (sec.heading || '') : '';
+  var paragraphsInput = $('officeSectionParagraphsInput'); if(paragraphsInput) paragraphsInput.value = sec ? (sec.paragraphs || []).join('\n') : '';
+  var bulletsInput = $('officeSectionBulletsInput'); if(bulletsInput) bulletsInput.value = sec ? (sec.bullets || []).join('\n') : '';
+  var calloutInput = $('officeSectionCalloutInput'); if(calloutInput) calloutInput.value = sec ? (sec.callout || '') : '';
+}
+function applyOfficeWriterMeta(){
+  var doc = officeState.writer;
+  var titleInput = $('officeDocTitleInput');
+  var subInput = $('officeDocSubtitleInput');
+  var authorInput = $('officeDocAuthorInput');
+  var dateInput = $('officeDocDateInput');
+  if(titleInput) doc.title = titleInput.value;
+  if(subInput) doc.subtitle = subInput.value;
+  if(authorInput) doc.author = authorInput.value;
+  if(dateInput) doc.date = dateInput.value;
+  officeState.title = doc.title;
+  renderOfficeWriterPreview();
+  renderOfficeStats();
+  renderOfficeOutline();
+  var titleBadge = $('officeTitleBadge');
+  if(titleBadge){ var tt = officeCurrentTitle(); titleBadge.textContent = tt.length > 34 ? tt.slice(0, 31) + '...' : tt; }
+}
+function applyOfficeWriterSection(){
+  var doc = officeState.writer;
+  var sections = doc.sections || [];
+  var sec = sections[officeState.selectedSection];
+  if(!sec) return;
+  var headingInput = $('officeSectionHeadingInput');
+  var paragraphsInput = $('officeSectionParagraphsInput');
+  var bulletsInput = $('officeSectionBulletsInput');
+  var calloutInput = $('officeSectionCalloutInput');
+  function splitLines(value){
+    return String(value || '').split('\n').map(function(line){ return line.trim(); }).filter(function(line){ return line.length > 0; });
+  }
+  if(headingInput) sec.heading = headingInput.value;
+  if(paragraphsInput) sec.paragraphs = splitLines(paragraphsInput.value);
+  if(bulletsInput) sec.bullets = splitLines(bulletsInput.value);
+  if(calloutInput){ var calloutText = calloutInput.value.trim(); if(calloutText) sec.callout = calloutText; else delete sec.callout; }
+  renderOfficeWriterPreview();
+  renderOfficeStats();
+  renderOfficeOutline();
+  var select = $('officeSectionSelect');
+  if(select && select.options[officeState.selectedSection]) select.options[officeState.selectedSection].textContent = (officeState.selectedSection + 1) + '. ' + (sec.heading || '');
+}
+
+/* --- Calc grid, fx bar & inspector --- */
+function officeGetCellRaw(ref){
+  var p = officeRefParts(ref); if(!p) return '';
+  if(p.row === 1 && p.col >= 0 && p.col < (officeState.spreadsheet.columns || []).length){
+    return officeState.spreadsheet.columns[p.col] || '';
+  }
+  var cell = officeState.spreadsheet.cells[ref];
+  return cell ? String(cell.raw || '') : '';
+}
+function recalcOfficeCalc(){
+  var sheet = officeState.spreadsheet;
+  var evalData = officeEvaluateSheet(sheet);
+  officeState.calcEvaluation = evalData;
+  renderOfficeSheetTable(evalData);
+  renderOfficeCalcKpis(sheet, evalData);
+  renderOfficeOutline();
+  renderOfficeStats();
+}
+function renderOfficeSheetTable(evalData){
+  var table = $('officeSheetTable'); if(!table) return;
+  var sheet = officeState.spreadsheet || { columns: [], rows: 9, cells: {} };
+  var cols = Math.max(5, (sheet.columns || []).length);
+  var rows = Math.max(9, sheet.rows || 9);
+  var html = '<thead><tr><th class="corner"></th>';
+  for(var c = 0; c < cols; c++) html += '<th>' + officeColLetters(c) + '</th>';
+  html += '</tr></thead><tbody>';
+  for(var r = 1; r <= rows; r++){
+    html += '<tr><th>' + r + '</th>';
+    for(var c2 = 0; c2 < cols; c2++){
+      var ref = officeColLetters(c2) + r;
+      var raw = '', cell = null, display = '', isFormula = false, isError = false, bold = false;
+      if(r === 1){
+        raw = (sheet.columns || [])[c2] || '';
+        display = raw;
+      } else {
+        cell = sheet.cells[ref] || null;
+        if(cell){
+          raw = String(cell.raw || '');
+          isFormula = raw.trim().charAt(0) === '=';
+          bold = !!cell.bold;
+          var ev = evalData.evaluated[ref];
+          if(ev){ display = ev.display; isError = !!ev.error; }
+          else if(cell.value !== undefined) display = String(cell.value);
+          else display = raw;
+        }
+      }
+      var cls = 'office-cell';
+      if(r === 1) cls += ' header';
+      if(c2 === 0 && r > 1) cls += ' row-label';
+      if(isFormula) cls += ' formula';
+      if(bold) cls += ' bold';
+      if(isError) cls += ' error';
+      if(ref === officeState.selectedCell) cls += ' selected';
+      var content;
+      if(r > 1 && c2 > 0 && !isError && cell && ev && typeof ev.value === 'number' && cell.format !== 'text'){
+        content = '<span class="cell-num">' + escapeHtml(display) + '</span>';
+      } else {
+        content = escapeHtml(display);
+      }
+      html += '<td class="' + cls + '" data-office-cell="' + ref + '">' + content + '</td>';
+    }
+    html += '</tr>';
+  }
+  html += '</tbody>';
+  table.innerHTML = html;
+  table.querySelectorAll('[data-office-cell]').forEach(function(cellEl){
+    cellEl.addEventListener('click', function(){
+      selectOfficeCell(cellEl.getAttribute('data-office-cell'), false);
+    });
+  });
+}
+function renderOfficeCalcKpis(sheet, evalData){
+  var el = $('officeCalcKpis'); if(!el) return;
+  var cards = [];
+  var keys = Object.keys(sheet.cells || {});
+  var firstBoldRow = null;
+  for(var i = 0; i < keys.length; i++){
+    var ref = keys[i];
+    var cell = sheet.cells[ref];
+    if(!cell || !cell.bold) continue;
+    var p = officeRefParts(ref);
+    if(!p || p.col === 0) continue;
+    if(firstBoldRow === null || p.row < firstBoldRow) firstBoldRow = p.row;
+  }
+  if(firstBoldRow !== null){
+    var rowLabel = evalData.evaluated['A' + firstBoldRow] ? evalData.evaluated['A' + firstBoldRow].display : ('Row ' + firstBoldRow);
+    for(var c = 1; c < 6; c++){
+      var rref = officeColLetters(c) + firstBoldRow;
+      if(evalData.evaluated[rref]){
+        var header = (sheet.columns || [])[c] || officeColLetters(c);
+        cards.push({ label: rowLabel + ' \u00b7 ' + header, value: evalData.evaluated[rref].display, accent: c === 1 });
+      }
+    }
+  }
+  cards.push({ label: T('officeFormulaCount'), value: String(evalData.formulaCount), accent: false });
+  if(evalData.errorCount > 0) cards.push({ label: T('officeErrorCount'), value: String(evalData.errorCount), accent: true });
+  el.innerHTML = cards.map(function(card){
+    return '<div class="office-kpi' + (card.accent ? ' accent' : '') + '"><div class="k-label">' + escapeHtml(card.label) + '</div><div class="k-value">' + escapeHtml(card.value) + '</div></div>';
+  }).join('');
+}
+function selectOfficeCell(ref, skipRender){
+  var parsed = officeRefParts(ref);
+  if(!parsed){ ref = 'B2'; parsed = officeRefParts(ref); }
+  officeState.selectedCell = parsed.letters + parsed.row;
+  if(!skipRender){
+    var table = $('officeSheetTable');
+    if(table){
+      table.querySelectorAll('.office-cell.selected').forEach(function(el){ el.classList.remove('selected'); });
+      var target = table.querySelector('[data-office-cell="' + officeState.selectedCell + '"]');
+      if(target){ target.classList.add('selected'); }
+    }
+  }
+  var badge = $('officeCellBadge'); if(badge) badge.textContent = officeState.selectedCell;
+  var selBadge = $('officeSelectedCellBadge'); if(selBadge) selBadge.textContent = officeState.selectedCell;
+  var raw = officeGetCellRaw(officeState.selectedCell);
+  var fx = $('officeFxInput'); if(fx && document.activeElement !== fx) fx.value = raw;
+  var evalData = officeState.calcEvaluation || officeEvaluateSheet(officeState.spreadsheet);
+  var ev = evalData.evaluated[officeState.selectedCell];
+  var evalInput = $('officeCellEvaluatedInput'); if(evalInput) evalInput.value = ev ? ev.display : '';
+  var fxEval = $('officeFxEval');
+  if(fxEval){
+    fxEval.textContent = ev ? ev.display : '';
+    fxEval.classList.toggle('error', !!(ev && ev.error));
+  }
+  var rawInput = $('officeCellRawInput'); if(rawInput && document.activeElement !== rawInput) rawInput.value = raw;
+  var cell = parsed.row === 1 ? null : officeState.spreadsheet.cells[officeState.selectedCell];
+  var formatSelect = $('officeCellFormatSelect');
+  if(formatSelect){
+    formatSelect.disabled = parsed.row === 1;
+    var currentFormat = parsed.row === 1 ? 'text' : ((cell && cell.format) || 'number');
+    formatSelect.value = currentFormat;
+  }
+  var boldInput = $('officeCellBoldInput');
+  if(boldInput){
+    boldInput.disabled = parsed.row === 1;
+    boldInput.checked = !!(cell && cell.bold);
+  }
+}
+function applyOfficeCellEdit(value){
+  var parsed = officeRefParts(officeState.selectedCell);
+  if(!parsed) return;
+  var sheet = officeState.spreadsheet;
+  if(parsed.row === 1){
+    if(!sheet.columns) sheet.columns = [];
+    while(sheet.columns.length <= parsed.col) sheet.columns.push('');
+    sheet.columns[parsed.col] = value;
+  } else {
+    if(!sheet.cells) sheet.cells = {};
+    var prev = sheet.cells[officeState.selectedCell] || {};
+    var next = { raw: value };
+    if(prev.format) next.format = prev.format;
+    if(prev.bold) next.bold = true;
+    if(prev.error) next.error = prev.error;
+    if(parsed.row > (sheet.rows || 0)) sheet.rows = parsed.row;
+    sheet.cells[officeState.selectedCell] = next;
+  }
+  recalcOfficeCalc();
+  var evalData = officeState.calcEvaluation;
+  var ev = evalData.evaluated[officeState.selectedCell];
+  var fxEval = $('officeFxEval');
+  if(fxEval){ fxEval.textContent = ev ? ev.display : ''; fxEval.classList.toggle('error', !!(ev && ev.error)); }
+  var evalInput = $('officeCellEvaluatedInput'); if(evalInput) evalInput.value = ev ? ev.display : '';
+  var rawInputNow = $('officeCellRawInput');
+  if(rawInputNow && document.activeElement !== rawInputNow) rawInputNow.value = value;
+}
+function applyOfficeCellFormat(){
+  var parsed = officeRefParts(officeState.selectedCell);
+  if(!parsed || parsed.row === 1) return;
+  var sheet = officeState.spreadsheet;
+  var cell = sheet.cells[officeState.selectedCell];
+  if(!cell) cell = sheet.cells[officeState.selectedCell] = { raw: '' };
+  var select = $('officeCellFormatSelect');
+  if(select) cell.format = select.value;
+  recalcOfficeCalc();
+  selectOfficeCell(officeState.selectedCell, true);
+}
+function applyOfficeCellBold(){
+  var parsed = officeRefParts(officeState.selectedCell);
+  if(!parsed || parsed.row === 1) return;
+  var sheet = officeState.spreadsheet;
+  var cell = sheet.cells[officeState.selectedCell];
+  if(!cell) cell = sheet.cells[officeState.selectedCell] = { raw: '' };
+  var boldInput = $('officeCellBoldInput');
+  if(boldInput){
+    if(boldInput.checked) cell.bold = true; else delete cell.bold;
+  }
+  recalcOfficeCalc();
+  selectOfficeCell(officeState.selectedCell, true);
+}
+
+/* --- Impress slide canvas & inspector --- */
+function officeSplitColumns(bullets){
+  var half = Math.ceil(bullets.length / 2);
+  return { left: bullets.slice(0, half), right: bullets.slice(half) };
+}
+function officeBulletsHtml(bullets){
+  if(!bullets || !bullets.length) return '';
+  var html = '<ul class="office-slide-bullets">';
+  for(var i = 0; i < bullets.length; i++) html += '<li>' + escapeHtml(bullets[i]) + '</li>';
+  html += '</ul>';
+  return html;
+}
+function renderOfficeImpressSlide(){
+  var canvas = $('officeSlideCanvas'); if(!canvas) return;
+  var deck = officeState.presentation || { slides: [] };
+  var slides = deck.slides || [];
+  if(!slides.length){ canvas.innerHTML = ''; return; }
+  if(officeState.activeSlide < 0) officeState.activeSlide = 0;
+  if(officeState.activeSlide >= slides.length) officeState.activeSlide = slides.length - 1;
+  var slide = slides[officeState.activeSlide];
+  var layout = slide.layout || 'two-column';
+  var bullets = slide.bullets || [];
+  var metrics = slide.metrics || [];
+  canvas.className = 'office-slide layout-' + layout;
+  var html = '<div class="office-slide-accent"></div>';
+  html += '<div class="office-slide-title">' + escapeHtml(slide.title || '') + '</div>';
+  if(slide.subtitle) html += '<div class="office-slide-subtitle">' + escapeHtml(slide.subtitle) + '</div>';
+  html += '<div class="office-slide-body">';
+  if(layout === 'metrics'){
+    var cards = metrics.length ? metrics.slice(0, 4) : bullets.slice(0, 4).map(function(b, idx){ return { label: T('officeMetricLabel') + ' ' + (idx + 1), value: b }; });
+    if(cards.length){
+      html += '<div class="office-slide-metrics">';
+      for(var c = 0; c < cards.length; c++){
+        html += '<div class="office-slide-metric"><div class="sm-value">' + escapeHtml(cards[c].value) + '</div><div class="sm-label">' + escapeHtml(cards[c].label) + '</div></div>';
+      }
+      html += '</div>';
+    }
+    if(metrics.length && bullets.length) html += officeBulletsHtml(bullets);
+  } else if(layout === 'two-column'){
+    var cols = officeSplitColumns(bullets);
+    html += '<div class="office-slide-columns"><div>' + officeBulletsHtml(cols.left) + '</div><div class="col-divider"></div><div>' + officeBulletsHtml(cols.right) + '</div></div>';
+  } else if(layout === 'roadmap'){
+    var steps = bullets.slice(0, 8);
+    if(steps.length){
+      html += '<div class="office-slide-steps">';
+      for(var s = 0; s < steps.length; s++){
+        html += '<div class="office-slide-step"><div class="ss-num">' + (s + 1) + '</div><div class="ss-text">' + escapeHtml(steps[s]) + '</div></div>';
+      }
+      html += '</div>';
+    }
+  } else {
+    html += officeBulletsHtml(bullets);
+  }
+  html += '</div>';
+  var footer = slide.footer || '';
+  if(footer){
+    html += '<div class="office-slide-footer"><span>' + escapeHtml(footer) + '</span><span>' + (officeState.activeSlide + 1) + ' / ' + slides.length + '</span></div>';
+  }
+  canvas.innerHTML = html;
+  var counter = $('officeSlideCounter');
+  if(counter) counter.textContent = fmt('officeSlideCounter', officeState.activeSlide + 1, Math.max(1, slides.length));
+  var badge = $('officeSlideCountBadge');
+  if(badge) badge.textContent = (officeState.activeSlide + 1) + ' / ' + Math.max(1, slides.length);
+}
+function populateOfficeImpressInspector(){
+  var deck = officeState.presentation || { slides: [] };
+  var slides = deck.slides || [];
+  var slide = slides[officeState.activeSlide];
+  var titleInput = $('officeSlideTitleInput'); if(titleInput) titleInput.value = slide ? (slide.title || '') : '';
+  var subInput = $('officeSlideSubtitleInput'); if(subInput) subInput.value = slide ? (slide.subtitle || '') : '';
+  var layoutSelect = $('officeSlideLayoutSelect'); if(layoutSelect && slide) layoutSelect.value = slide.layout || 'two-column';
+  var bulletsInput = $('officeSlideBulletsInput'); if(bulletsInput) bulletsInput.value = slide ? (slide.bullets || []).join('\n') : '';
+  var footerInput = $('officeSlideFooterInput'); if(footerInput) footerInput.value = slide ? (slide.footer || '') : '';
+  var delBtn = $('btnOfficeDeleteSlide'); if(delBtn) delBtn.disabled = slides.length <= 1;
+}
+function applyOfficeSlideEdit(){
+  var slides = (officeState.presentation && officeState.presentation.slides) || [];
+  var slide = slides[officeState.activeSlide];
+  if(!slide) return;
+  var titleInput = $('officeSlideTitleInput');
+  var subInput = $('officeSlideSubtitleInput');
+  var layoutSelect = $('officeSlideLayoutSelect');
+  var bulletsInput = $('officeSlideBulletsInput');
+  var footerInput = $('officeSlideFooterInput');
+  if(titleInput) slide.title = titleInput.value;
+  if(subInput) slide.subtitle = subInput.value;
+  if(layoutSelect) slide.layout = layoutSelect.value;
+  if(bulletsInput){
+    slide.bullets = String(bulletsInput.value || '').split('\n').map(function(line){ return line.trim(); }).filter(function(line){ return line.length > 0; });
+  }
+  if(footerInput){ var ft = footerInput.value.trim(); if(ft) slide.footer = ft; else delete slide.footer; }
+  officeState.title = officeState.presentation.title;
+  renderOfficeImpressSlide();
+  renderOfficeOutline();
+  renderOfficeStats();
+  var titleBadge = $('officeTitleBadge');
+  if(titleBadge){ var tt = officeCurrentTitle(); titleBadge.textContent = tt.length > 34 ? tt.slice(0, 31) + '...' : tt; }
+}
+function stepOfficeSlide(delta){
+  var slides = (officeState.presentation && officeState.presentation.slides) || [];
+  if(!slides.length) return;
+  var next = officeState.activeSlide + delta;
+  if(next < 0) next = slides.length - 1;
+  if(next >= slides.length) next = 0;
+  officeState.activeSlide = next;
+  renderOfficeImpressSlide();
+  populateOfficeImpressInspector();
+  renderOfficeOutline();
+  renderOfficeStats();
+}
+function addOfficeSlide(){
+  if(!officeState.presentation) officeState.presentation = { title: 'O Code', author: 'O Code', aspectRatio: '16:9', slides: [] };
+  if(!officeState.presentation.slides) officeState.presentation.slides = [];
+  var slides = officeState.presentation.slides;
+  slides.push({
+    id: 'slide-' + (slides.length + 1),
+    title: T('officeSlideDefaultTitle'),
+    subtitle: T('officeSlideDefaultSubtitle'),
+    layout: 'two-column',
+    bullets: [T('officeSlideDefaultBullet')]
+  });
+  officeState.activeSlide = slides.length - 1;
+  renderOfficeImpressSlide();
+  populateOfficeImpressInspector();
+  renderOfficeOutline();
+  renderOfficeStats();
+  toast(T('officeSlideAdded'), 'ok');
+}
+function deleteOfficeSlide(){
+  var slides = (officeState.presentation && officeState.presentation.slides) || [];
+  if(slides.length <= 1){ toast(T('officeDeleteLastSlide'), 'error'); return; }
+  slides.splice(officeState.activeSlide, 1);
+  if(officeState.activeSlide >= slides.length) officeState.activeSlide = slides.length - 1;
+  renderOfficeImpressSlide();
+  populateOfficeImpressInspector();
+  renderOfficeOutline();
+  renderOfficeStats();
+  toast(T('officeSlideDeleted'), 'ok');
+}
+
+/* --- Outline / slide filmstrip --- */
+function renderOfficeOutline(){
+  var list = $('officeOutlineList'); if(!list) return;
+  var titleEl = $('officeOutlineTitle');
+  var countEl = $('officeOutlineCount');
+  var html = '';
+  if(officeState.mode === 'writer'){
+    if(titleEl) titleEl.textContent = T('officeOutlineTitle');
+    var sections = (officeState.writer && officeState.writer.sections) || [];
+    if(countEl) countEl.textContent = String(sections.length);
+    for(var s = 0; s < sections.length; s++){
+      var sec = sections[s];
+      var selected = s === officeState.selectedSection ? ' selected' : '';
+      var meta = (sec.paragraphs || []).length + 'p';
+      html += '<div class="office-outline-row' + selected + '" data-outline-section="' + s + '"><span class="oo-index">' + (s + 1) + '</span><span class="oo-label">' + escapeHtml(sec.heading || '') + '</span><span class="oo-meta">' + meta + '</span></div>';
+    }
+    list.innerHTML = html;
+    list.querySelectorAll('[data-outline-section]').forEach(function(row){
+      row.addEventListener('click', function(){
+        officeState.selectedSection = parseInt(row.getAttribute('data-outline-section'), 10) || 0;
+        renderOfficeOutline();
+        renderOfficeWriterPreview();
+        populateOfficeWriterInspector();
+        var target = document.querySelector('[data-office-section="' + officeState.selectedSection + '"]');
+        if(target && target.scrollIntoView){ try { target.scrollIntoView({ block: 'nearest' }); } catch(err){} }
+      });
+    });
+  } else if(officeState.mode === 'calc'){
+    if(titleEl) titleEl.textContent = T('officeFormulaSummary');
+    var sheet = officeState.spreadsheet || { cells: {} };
+    var evalData = officeState.calcEvaluation || officeEvaluateSheet(sheet);
+    var formulaKeys = Object.keys(sheet.cells || {}).filter(function(k){ return String(sheet.cells[k].raw || '').trim().charAt(0) === '='; });
+    formulaKeys.sort(function(a, b){
+      var pa = officeRefParts(a), pb = officeRefParts(b);
+      if(!pa || !pb) return a < b ? -1 : 1;
+      return pa.row - pb.row || pa.col - pb.col;
+    });
+    if(countEl) countEl.textContent = String(formulaKeys.length);
+    for(var f = 0; f < formulaKeys.length; f++){
+      var fkey = formulaKeys[f].toUpperCase();
+      var fcell = sheet.cells[fkey] || sheet.cells[formulaKeys[f]];
+      var fev = evalData.evaluated[fkey];
+      var fsel = fkey === officeState.selectedCell ? ' selected' : '';
+      var showVal = fev ? fev.display : '';
+      html += '<div class="office-outline-row' + fsel + '" data-outline-cell="' + fkey + '"><span class="oo-index">' + officeAttr(fkey) + '</span><span class="oo-label">' + escapeHtml(fcell.raw) + '</span><span class="oo-meta">' + escapeHtml(showVal) + '</span></div>';
+    }
+    list.innerHTML = html;
+    list.querySelectorAll('[data-outline-cell]').forEach(function(row){
+      row.addEventListener('click', function(){
+        selectOfficeCell(row.getAttribute('data-outline-cell'), false);
+        renderOfficeOutline();
+      });
+    });
+  } else {
+    if(titleEl) titleEl.textContent = T('officeSlideFilmstrip');
+    var slides = (officeState.presentation && officeState.presentation.slides) || [];
+    if(countEl) countEl.textContent = String(slides.length);
+    for(var i = 0; i < slides.length; i++){
+      var slide = slides[i];
+      var ssel = i === officeState.activeSlide ? ' selected' : '';
+      html += '<div class="office-outline-row slide-row' + ssel + '" data-outline-slide="' + i + '"><span class="oo-thumb"><span class="oo-thumb-bar"></span><span class="oo-thumb-title">' + escapeHtml(slide.title || '') + '</span></span><span class="oo-label">' + escapeHtml(slide.title || '') + '</span><span class="oo-meta">' + (i + 1) + '</span></div>';
+    }
+    list.innerHTML = html;
+    list.querySelectorAll('[data-outline-slide]').forEach(function(row){
+      row.addEventListener('click', function(){
+        officeState.activeSlide = parseInt(row.getAttribute('data-outline-slide'), 10) || 0;
+        renderOfficeImpressSlide();
+        populateOfficeImpressInspector();
+        renderOfficeOutline();
+        renderOfficeStats();
+      });
+    });
+  }
+}
+
+/* --- Workspace & headless LibreOffice actions --- */
+function officeCollectPayload(){
+  var payload = { mode: officeState.mode, slug: officeState.slug, title: officeCurrentTitle() };
+  if(officeState.mode === 'writer') payload.document = officeState.writer;
+  else if(officeState.mode === 'calc') payload.spreadsheet = officeState.spreadsheet;
+  else payload.presentation = officeState.presentation;
+  return payload;
+}
+function resetOfficeActionButtons(){
+  ['btnOfficeWrite', 'btnOfficeConvertPdf', 'btnOfficeConvertNative'].forEach(function(id){
+    var btn = $(id); if(btn) btn.disabled = false;
+  });
+}
+function writeOfficeToWorkspace(){
+  var btn = $('btnOfficeWrite'); if(btn) btn.disabled = true;
+  toast(T('officeWriting'));
+  consoleLog('officeConsole', '> write ocode-office/' + officeState.slug + '\n' + T('officeWriting'));
+  post({ type: 'writeOfficeBundle', payload: officeCollectPayload() });
+}
+function convertOfficeDocument(format){
+  var btn = format === 'pdf' ? $('btnOfficeConvertPdf') : $('btnOfficeConvertNative');
+  if(btn) btn.disabled = true;
+  toast(T('officeConverting'));
+  consoleLog('officeConsole', '> soffice --headless --convert-to ' + format + ' ' + officeState.slug + '\n' + T('officeConverting'));
+  post({ type: 'convertOffice', payload: officeCollectPayload(), format: format });
+}
+function requestOfficePrompt(){
+  var input = $('officePrompt');
+  var prompt = input ? input.value.trim() : '';
+  if(!prompt){ toast(T('officePromptPlaceholder'), 'error'); return; }
+  var btn = $('btnOfficeGenerate');
+  if(btn){ btn.disabled = true; btn.textContent = T('generating'); }
+  post({ type: 'generateOffice', prompt: prompt, mode: null });
+}
+function applyOfficeTemplate(key){
+  var tpl = officeState.templates && officeState.templates[key];
+  if(!tpl) return;
+  applyOfficeBundle(tpl);
+  toast(fmt('officeTemplateLoaded', tpl.title || key), 'ok');
+}
+function initOffice(){
+  officeState.mode = (DATA.office && DATA.office.mode) || 'writer';
+  officeState.slug = (DATA.office && DATA.office.slug) || 'o-code-launch-spec';
+  officeState.title = (DATA.office && DATA.office.title) || 'O Code Office Document';
+  if(DATA.office && DATA.office.writer) officeState.writer = quickClone(DATA.office.writer);
+  if(DATA.office && DATA.office.calc) officeState.spreadsheet = quickClone(DATA.office.calc);
+  if(DATA.office && DATA.office.impress) officeState.presentation = quickClone(DATA.office.impress);
+  if(DATA.office && DATA.office.templates) officeState.templates = DATA.office.templates;
+  officeState.selectedCell = 'B2';
+  officeState.selectedSection = 0;
+  officeState.activeSlide = 0;
+  refreshOfficeUI();
+}
+function bindOfficeEvents(){
+  document.querySelectorAll('.office-mode-btn').forEach(function(btn){
+    btn.addEventListener('click', function(){ setOfficeMode(btn.getAttribute('data-office-mode')); });
+  });
+  document.querySelectorAll('[data-office-template]').forEach(function(btn){
+    btn.addEventListener('click', function(){ applyOfficeTemplate(btn.getAttribute('data-office-template')); });
+  });
+  var gen = $('btnOfficeGenerate'); if(gen) gen.addEventListener('click', requestOfficePrompt);
+  var wr = $('btnOfficeWrite'); if(wr) wr.addEventListener('click', writeOfficeToWorkspace);
+  var pdfBtn = $('btnOfficeConvertPdf'); if(pdfBtn) pdfBtn.addEventListener('click', function(){ convertOfficeDocument('pdf'); });
+  var nativeBtn = $('btnOfficeConvertNative'); if(nativeBtn) nativeBtn.addEventListener('click', function(){ convertOfficeDocument(OFFICE_NATIVE_FORMATS[officeState.mode] || 'pdf'); });
+  var inst = $('btnOfficeInstall'); if(inst) inst.addEventListener('click', function(){ installRuntime('libreoffice'); });
+  var clr = $('btnOfficeClearConsole'); if(clr) clr.addEventListener('click', function(){ consoleLog('officeConsole', T('noConsoleOutput')); });
+  var fx = $('officeFxInput');
+  if(fx) fx.addEventListener('input', function(){ applyOfficeCellEdit(fx.value); });
+  var rawInput = $('officeCellRawInput');
+  if(rawInput) rawInput.addEventListener('input', function(){
+    if(!officeRefParts(officeState.selectedCell)) return;
+    applyOfficeCellEdit(rawInput.value);
+    var fxEl = $('officeFxInput'); if(fxEl) fxEl.value = rawInput.value;
+  });
+  var fmtSel = $('officeCellFormatSelect'); if(fmtSel) fmtSel.addEventListener('change', applyOfficeCellFormat);
+  var boldChk = $('officeCellBoldInput'); if(boldChk) boldChk.addEventListener('change', applyOfficeCellBold);
+  var docTitle = $('officeDocTitleInput'); if(docTitle) docTitle.addEventListener('input', applyOfficeWriterMeta);
+  var docSub = $('officeDocSubtitleInput'); if(docSub) docSub.addEventListener('input', applyOfficeWriterMeta);
+  var docAuthor = $('officeDocAuthorInput'); if(docAuthor) docAuthor.addEventListener('input', applyOfficeWriterMeta);
+  var docDate = $('officeDocDateInput'); if(docDate) docDate.addEventListener('input', applyOfficeWriterMeta);
+  var secSelect = $('officeSectionSelect');
+  if(secSelect) secSelect.addEventListener('change', function(){
+    officeState.selectedSection = parseInt(secSelect.value, 10) || 0;
+    populateOfficeWriterInspector();
+    renderOfficeWriterPreview();
+    renderOfficeOutline();
+  });
+  ['officeSectionHeadingInput', 'officeSectionParagraphsInput', 'officeSectionBulletsInput', 'officeSectionCalloutInput'].forEach(function(id){
+    var el = $(id); if(el) el.addEventListener('input', applyOfficeWriterSection);
+  });
+  var prevSlide = $('btnOfficePrevSlide'); if(prevSlide) prevSlide.addEventListener('click', function(){ stepOfficeSlide(-1); });
+  var nextSlide = $('btnOfficeNextSlide'); if(nextSlide) nextSlide.addEventListener('click', function(){ stepOfficeSlide(1); });
+  var addSlideBtn = $('btnOfficeAddSlide'); if(addSlideBtn) addSlideBtn.addEventListener('click', addOfficeSlide);
+  var delSlideBtn = $('btnOfficeDeleteSlide'); if(delSlideBtn) delSlideBtn.addEventListener('click', deleteOfficeSlide);
+  var slideTitle = $('officeSlideTitleInput'); if(slideTitle) slideTitle.addEventListener('input', applyOfficeSlideEdit);
+  var slideSub = $('officeSlideSubtitleInput'); if(slideSub) slideSub.addEventListener('input', applyOfficeSlideEdit);
+  var slideLayout = $('officeSlideLayoutSelect'); if(slideLayout) slideLayout.addEventListener('change', applyOfficeSlideEdit);
+  var slideBullets = $('officeSlideBulletsInput'); if(slideBullets) slideBullets.addEventListener('input', applyOfficeSlideEdit);
+  var slideFooter = $('officeSlideFooterInput'); if(slideFooter) slideFooter.addEventListener('input', applyOfficeSlideEdit);
+}
+/* === LIBREOFFICE_SECTION_END === */
 /* === CORE_BRIDGE_BEGIN === */
-var runtimes = { godot: null, blender: null, ffmpeg: null };
+var runtimes = { godot: null, blender: null, ffmpeg: null, libreoffice: null };
 var activeTab = 'godot';
 var installingButtons = {};
 var lastFrameTs = 0;
@@ -3428,7 +5074,7 @@ function godotNodeColor(node, fallbackHex){
   return fallbackHex || '#FFFFFF';
 }
 function updateRuntimePills(){
-  ['godot', 'blender', 'ffmpeg'].forEach(function(kind){
+  ['godot', 'blender', 'ffmpeg', 'libreoffice'].forEach(function(kind){
     var rt = runtimes[kind];
     var pill = $('pill-' + kind);
     if(!pill) return;
@@ -3439,7 +5085,7 @@ function updateRuntimePills(){
       if(available){
         stateEl.textContent = (rt.source === 'embedded' ? T('runtimeEmbedded') : T('runtimeSystem')) + (rt.version ? ' ' + rt.version : '');
       } else {
-        stateEl.textContent = kind === 'ffmpeg' ? T('runtimeViewportReady') : T('runtimeViewportOnly');
+        stateEl.textContent = kind === 'ffmpeg' ? T('runtimeViewportReady') : kind === 'libreoffice' ? T('runtimeOfficeReady') : T('runtimeViewportOnly');
       }
     }
     pill.title = rt && rt.executablePath ? rt.executablePath : (rt && rt.downloadUrl ? rt.downloadUrl : '');
@@ -3457,7 +5103,7 @@ function applyRuntimes(list){
   if(btn){ btn.disabled = false; btn.textContent = T('detectRuntimes'); }
 }
 function installRuntime(kind){
-  var btnId = kind === 'godot' ? 'btnGodotInstall' : kind === 'blender' ? 'btnBlenderInstall' : 'btnMotionInstallFfmpeg';
+  var btnId = kind === 'godot' ? 'btnGodotInstall' : kind === 'blender' ? 'btnBlenderInstall' : kind === 'libreoffice' ? 'btnOfficeInstall' : 'btnMotionInstallFfmpeg';
   var btn = $(btnId);
   installingButtons[kind] = { btn: btn, original: btn ? btn.textContent : T('installGodot') };
   if(btn){ btn.disabled = true; btn.textContent = T('installing'); }
@@ -3481,7 +5127,7 @@ function onBootstrapResult(msg){
   }
 }
 function setActiveTab(tab){
-  if(tab !== 'godot' && tab !== 'blender' && tab !== 'motion') tab = 'godot';
+  if(tab !== 'godot' && tab !== 'blender' && tab !== 'motion' && tab !== 'libreoffice') tab = 'godot';
   activeTab = tab;
   document.querySelectorAll('.tab-btn').forEach(function(btn){ btn.classList.toggle('active', btn.getAttribute('data-tab') === tab); });
   document.querySelectorAll('.tab-panel').forEach(function(panel){ panel.classList.toggle('active', panel.id === 'panel-' + tab); });
@@ -3501,6 +5147,8 @@ function onTabActivated(tab){
     motionState.dirty = true;
     renderMotionFrame(motionState.frame);
     updateMotionPlayhead();
+  } else if(tab === 'libreoffice'){
+    refreshOfficeUI();
   }
 }
 function setGodotPlaying(playing){
@@ -3551,6 +5199,7 @@ function resetPendingButtons(){
   resetGodotActionButtons();
   var bgen = $('btnBlenderGenerate'); if(bgen){ bgen.disabled = false; bgen.textContent = T('generateFromPrompt'); }
   var mgen = $('btnMotionGenerate'); if(mgen){ mgen.disabled = false; mgen.textContent = T('generateFromPrompt'); }
+  var ogen = $('btnOfficeGenerate'); if(ogen){ ogen.disabled = false; ogen.textContent = T('officeGenerate'); }
 }
 function writeGodotProject(runAfter){
   if(!godotState.bundle) return;
@@ -3754,6 +5403,11 @@ function onFilesWritten(msg){
     toast(fmt('filesWritten', paths.length, msg.root || 'workspace') + (paths.length ? ' (' + paths.join(', ') + ')' : ''), 'ok');
     return;
   }
+  if(tag === 'office-bundle'){
+    resetOfficeActionButtons();
+    toast(fmt('officeBundleWritten', (msg.slug || officeState.slug) + (paths.length ? ' (' + paths.join(', ') + ')' : '')), 'ok');
+    return;
+  }
   toast(fmt('filesWritten', paths.length, msg.root || 'workspace'), 'ok');
 }
 function firstLine(text){
@@ -3766,6 +5420,7 @@ function onEngineResult(msg){
   var summary = '> ' + (result.command || (msg.kind + ' ' + (msg.args || []).join(' '))) + '\n' + (result.stdout || '') + (result.stderr ? (result.stdout ? '\n' : '') + result.stderr : '') + '\n[O Code] ' + (ok ? fmt('engineCompleted', result.durationMs || 0, result.exitCode || 0) : fmt('engineFailed', msg.error || firstLine(result.stderr) || ('exit code ' + result.exitCode)));
   if(msg.kind === 'godot'){ consoleLog('godotConsole', summary); }
   else if(msg.kind === 'blender'){ consoleLog('blenderConsole', summary); }
+  else if(msg.kind === 'libreoffice'){ consoleLog('officeConsole', summary); }
   if(label === 'godot-headless'){
     resetGodotActionButtons();
     if(ok){ toast(fmt('headlessDone', result.exitCode), 'ok'); }
@@ -3782,6 +5437,16 @@ function onEngineResult(msg){
       toast(fmt('blenderRendered', msg.renderPath || 'exports/'), 'ok');
       if(msg.renderPath){ consoleLog('blenderConsole', summary + '\nRender saved: ' + msg.renderPath); }
     } else {
+      toast(fmt('engineFailed', msg.error || firstLine(result.stderr) || ('exit code ' + result.exitCode)), 'error');
+    }
+    return;
+  }
+  if(label.indexOf('office-') === 0){
+    resetOfficeActionButtons();
+    if(ok){
+      toast(fmt('officeConverted', msg.outputPath || label), 'ok');
+    } else {
+      consoleLog('officeConsole', summary + '\n' + T('officeLibreOfficeMissing'));
       toast(fmt('engineFailed', msg.error || firstLine(result.stderr) || ('exit code ' + result.exitCode)), 'error');
     }
     return;
@@ -3822,6 +5487,13 @@ function handleHostMessage(msg){
         setMotionComposition(msg.composition, { message: T('generatedComposition') });
       }
       var mgen = $('btnMotionGenerate'); if(mgen){ mgen.disabled = false; mgen.textContent = T('generateFromPrompt'); }
+      break;
+    case 'officeBundle':
+      if(msg.bundle){
+        applyOfficeBundle(msg.bundle);
+        toast(fmt('officeGenerated', msg.bundle.summary || msg.bundle.title || 'OK'), 'ok');
+      }
+      var ogen = $('btnOfficeGenerate'); if(ogen){ ogen.disabled = false; ogen.textContent = T('officeGenerate'); }
       break;
     case 'filesWritten':
       onFilesWritten(msg);
@@ -3909,6 +5581,7 @@ function bindStudioEvents(){
   var mCancelRec = $('btnMotionRecordCancel'); if(mCancelRec) mCancelRec.addEventListener('click', cancelMotionRecording);
   bindMotionTimelineScrub();
   bindMotionInspector();
+  bindOfficeEvents();
   window.addEventListener('resize', function(){
     if(activeTab === 'motion'){
       motionState.layoutKey = '';
@@ -3964,6 +5637,7 @@ function initStudio(){
   });
   motionState.selectedLayerId = motionState.comp.layers && motionState.comp.layers[0] ? motionState.comp.layers[0].id : null;
   refreshMotionUI();
+  initOffice();
   updateRuntimePills();
   window.addEventListener('message', function(event){ handleHostMessage(event.data); });
   post({ type: 'ready' });

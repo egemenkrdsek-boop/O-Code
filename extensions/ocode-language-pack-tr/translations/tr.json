@@ -3,6 +3,9 @@
 		"vs/editor/common/standaloneStrings": {
 			"quickCommandActionLabel": "Buyruk Seçkesi"
 		},
+		"vs/editor/contrib/clipboard/browser/clipboard": {
+			"share": "Paylaş"
+		},
 		"vs/platform/action/common/actionCommonCategories": {
 			"developer": "Geliştirici",
 			"file": "Kütük",
@@ -108,7 +111,7 @@
 			"quickTree": "Hızlı Ağaç"
 		},
 		"vs/workbench/browser/actions/helpActions": {
-			"askVScode": "O Code'a Sor",
+			"askOCode": "O Code'a Sor",
 			"getStartedWithAccessibilityFeatures": "Erişilebilirlik Özellikleriyle Başlayın",
 			"keybindingsReference": "Düğme Kısayolları Başvurusu",
 			"miDocumentation": "&&Belgelendirme",
@@ -387,6 +390,10 @@
 			"empty": "Öğe Yok",
 			"miBreadcrumbs2": "&&Kırıntılar",
 			"separatorIcon": "Kırıntılardaki ayırıcı için simge."
+		},
+		"vs/workbench/browser/parts/editor/editor.contribution": {
+			"miShare": "Paylaş",
+			"share": "Paylaş"
 		},
 		"vs/workbench/browser/parts/editor/editorGroupView": {
 			"ariaLabelGroupActions": "Boş Düzenleyici Kümesi Eylemleri",
@@ -688,6 +695,15 @@
 			"viewTitleWithBadge": "{0}, {1}",
 			"viewToolbarAriaLabel": "{0} Eylemleri",
 			"welcomeViewAriaLabel": "Hoş Geldiniz"
+		},
+		"vs/workbench/contrib/chat/browser/agentSessions/agentSessionsBanner": {
+			"agentsBanner.signIn": "GitHub ile Oturum Aç"
+		},
+		"vs/workbench/contrib/chat/browser/chatSetup/chatSetupContributions": {
+			"signInIndicatorTitleBarAction": "Oturum Aç"
+		},
+		"vs/workbench/contrib/customEditor/browser/customEditorOutline": {
+			"customEditorOutline": "Anahat"
 		},
 		"vs/workbench/contrib/debug/browser/debug.contribution": {
 			"SetNextStatement": "Sonraki Deyimi Ayarla",
@@ -1534,6 +1550,9 @@
 			"viewAsTree": "Ağaç Olarak Görüntüle",
 			"viewAsTreeDescription": "Sorunlar görünümünü ağaç olarak göster."
 		},
+		"vs/workbench/contrib/notebook/browser/controller/coreActions": {
+			"miShare": "Paylaş"
+		},
 		"vs/workbench/contrib/ocode/browser/ocode.contribution": {
 			"ocode.backend.httpError": "O Code arka uç durumu: Arka uç HTTP {0} döndürdü. Yalnızca yerel sıfır saklama kipi etkin kalmaya devam ediyor.",
 			"ocode.backend.localOnlyStatus": "O Code arka uç durumu: Yalnızca yerel sıfır saklama kipi — durumsuz Supabase uç noktası yapılandırılmadı. Tüm işlemler sıfır veri saklama ile cihazda kalır.",
@@ -1644,15 +1663,17 @@
 			"ocode.engines.godotPath.description": "İsteğe bağlı Godot 4 çalıştırılabilir dosya yolu. `~/.o-code/engines/godot/` içindeki gömülü çalışma zamanını veya PATH üzerindeki `godot4`/`godot` komutunu otomatik algılamak için boş bırakın.",
 			"ocode.engines.launcher": "O Code Çekirdekleri",
 			"ocode.engines.launcher.focus": "O Code Çekirdeklerine Odaklan",
+			"ocode.engines.libreofficePath.description": "Başsız PDF / DOCX / XLSX / PPTX dönüştürme için isteğe bağlı LibreOffice çalıştırılabilir dosya yolu (`soffice.com` veya `soffice`). `~/.o-code/engines/libreoffice/` içindeki gömülü çalışma zamanını, standart sistem kurulum konumlarını veya PATH üzerindeki `soffice`/`libreoffice` komutunu otomatik algılamak için boş bırakın.",
 			"ocode.engines.openBlender.title": "Blender 3B Çekirdeğini Aç",
 			"ocode.engines.openGodot.title": "Godot Oyun Çekirdeğini Aç",
+			"ocode.engines.openLibreOffice.title": "LibreOffice Belge Çekirdeğini Aç",
 			"ocode.engines.openMotion.title": "Motion Devinim Çekirdeğini Aç",
-			"ocode.engines.openStudio.title": "Yaratıcı Çekirdekler Stüdyosunu Aç",
+			"ocode.engines.openStudio.title": "Yaratıcı ve Ofis Çekirdekleri Stüdyosunu Aç",
 			"ocode.engines.runtimeMissing": "{0} kurulu değil. Gömülü çalışma zamanını stüdyodan kurun veya ocode.engines.{1}Path ayarını yapılandırın.",
 			"ocode.engines.runtimeNotInstalled": "Kurulu Değil",
 			"ocode.engines.runtimeSourceEmbedded": "Gömülü",
 			"ocode.engines.runtimeSourceSystem": "Sistem",
-			"ocode.engines.studio.title": "O Code Çekirdekleri Stüdyosu",
+			"ocode.engines.studio.title": "O Code Yaratıcı ve Ofis Çekirdekleri Stüdyosu",
 			"ocode.engines.viewIcon": "O Code Çekirdekleri Görünüm Simgesi",
 			"ocode.engines.workspaceRequired": "Dosya yazmak için önce bir dizin veya çalışma alanı açın."
 		},
@@ -1711,6 +1732,10 @@
 			"ocodeSwarm.view.focus.tr": "O Code Sürü Görünümüne Odaklan",
 			"ocodeSwarm.view.tr": "O Code Sürü",
 			"ocodeSwarm.viewIcon": "O Code Sürü Görünüm Simgesi"
+		},
+		"vs/workbench/contrib/outline/browser/outline.contribution": {
+			"name": "Anahat",
+			"outlineConfigurationTitle": "Anahat"
 		},
 		"vs/workbench/contrib/output/browser/output.contribution": {
 			"addCompoundLog": "Bileşik Günlük Ekle...",
@@ -1936,6 +1961,9 @@
 			"viewQuickAccess": "Görünüm Aç",
 			"viewQuickAccessPlaceholder": "Açılacak bir görünüm, çıktı kanalı veya uçbirim adını yazın."
 		},
+		"vs/workbench/contrib/scm/browser/menus": {
+			"miShare": "Paylaş"
+		},
 		"vs/workbench/contrib/scm/browser/scm.contribution": {
 			"alwaysShowActions": "Kaynak Denetimi görünümünde satır içi eylemlerin her zaman görünür olup olmayacağını denetler.",
 			"alwaysShowRepository": "Depoların Kaynak Denetimi görünümünde her zaman görünür olup olmayacağını denetler.",
@@ -2153,6 +2181,9 @@
 			"useExcludesAndIgnoreFilesDescription": "Hariç Tutma Uyarlamalarını ve Yok Sayma Kütüklerini Kullan",
 			"useIgnoresAndExcludesDisabled": "hariç tutma uyarlamaları ve yok sayma kütükleri devre dışı"
 		},
+		"vs/workbench/contrib/share/browser/shareService": {
+			"toggle.share": "Paylaş"
+		},
 		"vs/workbench/contrib/terminal/browser/terminal.contribution": {
 			"appearanceEditor": "Görünüm Düzenleyicisi",
 			"miToggleIntegratedTerminal": "&&Uçbirim",
@@ -2263,6 +2294,17 @@
 			"terminalConnectingLabel": "Başlatılıyor...",
 			"terminals": "Açık Uçbirimler."
 		},
+		"vs/workbench/contrib/timeline/browser/timeline.contribution": {
+			"files.openTimeline": "Zaman Çizelgesini Aç",
+			"filterTimeline": "Zaman Çizelgesini Süz",
+			"timelineConfigurationTitle": "Zaman Çizelgesi"
+		},
+		"vs/workbench/contrib/timeline/browser/timelinePane": {
+			"refresh": "Yenile",
+			"timeline": "Zaman Çizelgesi",
+			"timeline.compareSelected": "Seçilenleri Karşılaştır",
+			"timeline.loadMore": "Daha Fazla Yükle"
+		},
 		"vs/workbench/contrib/update/browser/update": {
 			"DownloadingUpdate": "Güncelleme İndiriliyor...",
 			"cancellingUpdate": "{0} Güncellemesi İptal Ediliyor...",
@@ -2293,6 +2335,15 @@
 			"use insiders": "&&Insiders",
 			"use stable": "&&Kararlı (Geçerli)"
 		},
+		"vs/workbench/contrib/userDataProfile/browser/userDataProfile": {
+			"New Profile Window": "Profil ile Yeni Pencere",
+			"create profile": "Yeni Profil...",
+			"delete profile": "Profili Sil...",
+			"export profile": "Profili Dışa Aktar...",
+			"manage profiles": "Profiller",
+			"new window with profile": "Profil ile Yeni Pencere",
+			"newWindowWithProfile": "Profil ile Yeni Pencere..."
+		},
 		"vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted": {
 			"acessibleViewHint": "Bunu erişilebilir görünümde inceleyin ({0}).\n",
 			"acessibleViewHintNoKbOpen": "Bunu, şu anda düğme kısayoluyla tetiklenemeyen Erişilebilir Görünümü Aç buyruğu üzerinden erişilebilir görünümde inceleyin.\n",
@@ -2310,7 +2361,7 @@
 			"new": "Yeni",
 			"newItems": "Güncellendi",
 			"nextOne": "Sonraki Bölüm",
-			"noRecents": "Son Kullanılan Dizininiz Yok,",
+			"noRecents": "Son Kullanılan Dizininiz Yok, ",
 			"openFolder": "Bir Dizin Açın",
 			"optOut": "Vazgeçin",
 			"pickWalkthroughs": "Kılavuz Aç...",
@@ -2322,7 +2373,7 @@
 			"stepAutoCompleted": "{0}. adım tamamlandı",
 			"stepDone": "{0}: Tamamlandı",
 			"stepNotDone": "{0}: Tamamlanmadı",
-			"toStart": "başlamak için.",
+			"toStart": " başlamak için.",
 			"videoAltText": "{0} için Video",
 			"videoShowing": "{0} Gösteren Video",
 			"walkthroughs": "Kılavuzlar",
@@ -2583,6 +2634,13 @@
 			"onboarding.step.signIn": "Oturum Aç",
 			"onboarding.step.signIn.subtitle": "Uyarlamaları eşitleyin, yapay zekâ özelliklerinin kilidini açın ve GitHub'a bağlanın"
 		},
+		"vs/workbench/contrib/welcomeViews/common/newFile.contribution": {
+			"miNewFile2": "Metin Kütüğü",
+			"miNewFileWithName": "Yeni Kütük Oluştur ({0})",
+			"newFilePlaceholder": "Kütük Türünü Seçin veya Kütük Adı Girin...",
+			"newFileTitle": "Yeni Kütük...",
+			"welcome.newFile": "Yeni Kütük..."
+		},
 		"vs/workbench/electron-browser/actions/windowActions": {
 			"close": "Pencereyi Kapat",
 			"closeActive": "Etkin Pencereyi Kapat",
@@ -2606,6 +2664,9 @@
 			"zoomIn": "Yakınlaştır",
 			"zoomOut": "Uzaklaştır",
 			"zoomReset": "Yakınlaştırmayı Sıfırla"
+		},
+		"vs/workbench/electron-browser/desktop.contribution": {
+			"miExit": "&&Çık"
 		},
 		"vs/workbench/services/localization/electron-browser/localeService": {
 			"argvInvalid": "Görüntüleme dili yazılamadı. Lütfen çalışma zamanı uyarlamalarını açın, içindeki hataları/uyarıları düzeltin ve yeniden deneyin.",

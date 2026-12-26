@@ -378,3 +378,243 @@ fn motion_prompt_generation_produces_css_and_json() {
     assert!(default.tracks.iter().any(|track| track.property == "opacity"));
     assert!(default.tracks.iter().any(|track| track.property == "translateX"));
 }
+
+fn assert_well_formed_xml(xml: &str) {
+    let mut stack: Vec<String> = Vec::new();
+    let bytes = xml.as_bytes();
+    let mut index = 0usize;
+    while index < bytes.len() {
+        if bytes[index] != b'<' {
+            index += 1;
+            continue;
+        }
+        let end = xml[index..].find('>').map(|offset| index + offset).expect("unterminated XML tag");
+        let inner = &xml[index + 1..end];
+        index = end + 1;
+        if inner.starts_with('?') || inner.starts_with('!') {
+            continue;
+        }
+        if inner.starts_with('/') {
+            let name = inner[1..].trim();
+            let open = stack.pop().expect("unexpected closing tag");
+            assert_eq!(open, name, "mismatched closing tag");
+            continue;
+        }
+        let self_closing = inner.ends_with('/');
+        let body = if self_closing { &inner[..inner.len() - 1] } else { inner };
+        let name_end = body.find(char::is_whitespace).unwrap_or(body.len());
+        let name = &body[..name_end];
+        if !self_closing {
+            stack.push(name.to_owned());
+        }
+    }
+    assert!(stack.is_empty(), "unclosed XML tags: {:?}", stack);
+}
+
+#[test]
+fn libreoffice_formula_engine_evaluates_functions_and_errors() {
+    let cell = |raw: &str| SheetCell { raw: raw.to_owned(), format: None, bold: false };
+    let sheet = Spreadsheet {
+        name: "Calc Test".to_owned(),
+        columns: vec!["A".to_owned(), "B".to_owned(), "C".to_owned(), "D".to_owned()],
+        rows: 12,
+        cells: vec![
+            ("B2".to_owned(), cell("10")),
+            ("B3".to_owned(), cell("20")),
+            ("B4".to_owned(), cell("30")),
+            ("B5".to_owned(), cell("=SUM(B2:B4)")),
+            ("B6".to_owned(), cell("=AVG(B2:B4)")),
+            ("B7".to_owned(), cell("=AVERAGE(B2:B4)")),
+            ("B8".to_owned(), cell("=MIN(B2:B4)")),
+            ("B9".to_owned(), cell("=MAX(B2:B4)")),
+            ("B10".to_owned(), cell("=COUNT(B2:B4)")),
+            ("B11".to_owned(), cell("=ROUND(B6/3, 1)")),
+            ("B12".to_owned(), cell("=ABS(0-B8)")),
+            ("C2".to_owned(), cell("=B5-B2")),
+            ("C3".to_owned(), cell("=B5/0")),
+            ("C4".to_owned(), cell("=UNKNOWN(B2)")),
+            ("C5".to_owned(), cell("=SUM(")),
+            ("C6".to_owned(), cell("=IF(B2<B3, 1, 0)")),
+            ("C7".to_owned(), cell("=IF(B2>B3, \"Yes\", \"No\")")),
+            ("C8".to_owned(), cell("=(B2+B3)*2/4")),
+            ("C9".to_owned(), cell("=-(B2+B3)+100")),
+            ("D2".to_owned(), cell("=E2")),
+            ("E2".to_owned(), cell("=D2")),
+        ],
+    };
+    let evaluation = evaluate_spreadsheet(&sheet);
+    let display = |reference: &str| evaluation.evaluated.get(reference).map(|cell| cell.display.clone()).unwrap_or_default();
+    assert_eq!(display("B5"), "60");
+    assert_eq!(display("B6"), "20");
+    assert_eq!(display("B7"), "20");
+    assert_eq!(display("B8"), "10");
+    assert_eq!(display("B9"), "30");
+    assert_eq!(display("B10"), "3");
+    assert_eq!(display("B11"), "6.7");
+    assert_eq!(display("B12"), "10");
+    assert_eq!(display("C2"), "50");
+    assert_eq!(display("C3"), "#DIV/0!");
+    assert_eq!(display("C4"), "#ERROR!");
+    assert_eq!(display("C5"), "#ERROR!");
+    assert_eq!(display("C6"), "1");
+    assert_eq!(display("C7"), "No");
+    assert_eq!(display("C8"), "15");
+    assert_eq!(display("C9"), "70");
+    assert_eq!(display("D2"), "#CYCLE!");
+    assert_eq!(display("E2"), "#CYCLE!");
+    assert_eq!(evaluation.evaluated.get("C3").unwrap().error.as_deref(), Some("#DIV/0!"));
+    assert_eq!(evaluation.evaluated.get("D2").unwrap().error.as_deref(), Some("#CYCLE!"));
+    assert_eq!(evaluation.error_count, 5);
+    assert_eq!(evaluation.formula_count, 18);
+}
+
+#[test]
+fn libreoffice_default_spreadsheet_calculates_and_serializes_openformula() {
+    let sheet = default_spreadsheet(false);
+    let evaluation = evaluate_spreadsheet(&sheet);
+    let display = |reference: &str| evaluation.evaluated.get(reference).map(|cell| cell.display.clone()).unwrap_or_default();
+    assert_eq!(display("D2"), "$66,000.00");
+    assert_eq!(display("E2"), "55%");
+    assert_eq!(display("B6"), "$905,000.00");
+    assert_eq!(display("C6"), "$364,000.00");
+    assert_eq!(display("D6"), "$541,000.00");
+    assert_eq!(display("E6"), "59.78%");
+    assert_eq!(display("B7"), "$226,250.00");
+    assert_eq!(display("D7"), "$135,250.00");
+    assert_eq!(display("E7"), "58.8%");
+    assert_eq!(display("B8"), "$340,000.00");
+    assert_eq!(display("C8"), "$54,000.00");
+    assert_eq!(display("D8"), "$212,000.00");
+    assert_eq!(display("E8"), "62.35%");
+    assert_eq!(display("B9"), "$75,417.00");
+    assert_eq!(display("E9"), "4");
+    assert_eq!(evaluation.formula_count, 24);
+    assert_eq!(evaluation.error_count, 0);
+
+    let fods = serialize_fods(&sheet);
+    assert_well_formed_xml(&fods);
+    assert!(fods.contains("office:mimetype=\"application/vnd.oasis.opendocument.spreadsheet\""));
+    assert!(fods.contains("table:formula=\"of:=SUM([.B2:.B5])\""));
+    assert!(fods.contains("table:formula=\"of:=([.D2]/[.B2])*100\""));
+    assert!(fods.contains("office:value=\"905000\""));
+    assert!(fods.contains("office:value-type=\"float\""));
+    assert!(!fods.contains("#FF0000"));
+
+    let csv = serialize_csv(&sheet);
+    let csv_lines: Vec<&str> = csv.lines().collect();
+    assert_eq!(csv_lines[0], "Quarter,Revenue,Cost,Gross Profit,Margin %");
+    assert_eq!(csv_lines[1], "Q1 Launch,\"$120,000.00\",\"$54,000.00\",\"$66,000.00\",55%");
+    assert_eq!(csv_lines[5], "Total,\"$905,000.00\",\"$364,000.00\",\"$541,000.00\",59.78%");
+    assert_eq!(csv_lines[8], "Monthly Run-Rate,\"$75,417.00\",\"$30,333.00\",\"$45,083.00\",4");
+    assert!(csv.ends_with("\r\n"));
+
+    let tr_sheet = default_spreadsheet(true);
+    let tr_eval = evaluate_spreadsheet(&tr_sheet);
+    assert_eq!(tr_eval.evaluated.get("B6").map(|cell| cell.display.as_str()), Some("$905,000.00"));
+    assert_eq!(tr_sheet.columns[0], "Çeyrek");
+}
+
+#[test]
+fn libreoffice_serializes_valid_fodt_fodp_and_markdown() {
+    let doc = default_writer_document(false);
+    let fodt = serialize_fodt(&doc);
+    assert_well_formed_xml(&fodt);
+    assert!(fodt.starts_with("<?xml version=\"1.0\" encoding=\"UTF-8\"?>"));
+    assert!(fodt.contains("office:mimetype=\"application/vnd.oasis.opendocument.text\""));
+    assert!(fodt.contains("SummaryMetrics"));
+    assert!(fodt.contains("fo:color=\"#FF0000\""));
+    assert!(fodt.contains("Executive Summary"));
+    assert!(fodt.contains("Launch Readiness Checklist"));
+
+    let escaped = serialize_fodt(&WriterDocument {
+        title: "A & B <C> \"D\"".to_owned(),
+        subtitle: String::new(),
+        author: "O'Code".to_owned(),
+        date: "2026-12-26".to_owned(),
+        metrics: vec![],
+        sections: vec![WriterSection {
+            heading: "H".to_owned(),
+            paragraphs: vec!["x < y && y > z".to_owned()],
+            bullets: vec![], callout: None,
+        }],
+    });
+    assert_well_formed_xml(&escaped);
+    assert!(escaped.contains("A &amp; B &lt;C&gt; &quot;D&quot;"));
+    assert!(escaped.contains("x &lt; y &amp;&amp; y &gt; z"));
+
+    let markdown = serialize_writer_markdown(&doc);
+    assert!(markdown.starts_with("# O Code 1.152.0 Production Launch Specification\n"));
+    assert!(markdown.contains("| Release Version | 1.152.0 |"));
+    assert!(markdown.contains("## Executive Summary"));
+    assert!(markdown.contains("> Zero Data Retention is the default"));
+
+    let deck = default_presentation(false);
+    assert_eq!(deck.slides.len(), 5);
+    let fodp = serialize_fodp(&deck);
+    assert_well_formed_xml(&fodp);
+    assert!(fodp.contains("office:mimetype=\"application/vnd.oasis.opendocument.presentation\""));
+    assert!(fodp.contains("fo:page-width=\"28cm\""));
+    assert!(fodp.contains("fo:page-height=\"15.75cm\""));
+    assert!(fodp.contains("draw:fill-color=\"#000000\""));
+    assert!(fodp.contains("draw:fill-color=\"#FF0000\""));
+    assert_eq!(fodp.matches("<draw:page ").count(), 5);
+    assert!(fodp.contains("P_MetricValue"));
+    assert!(fodp.contains("P_RoadmapStep"));
+    assert!(fodp.contains("P_CoverTitleCenter"));
+}
+
+#[test]
+fn libreoffice_generates_bilingual_prompt_bundles_and_json() {
+    let budget = generate_libreoffice("Q1 Launch Budget with 250000 revenue and 110000 cost", None);
+    assert_eq!(budget.mode, OfficeMode::Calc);
+    assert_eq!(budget.title, "Q1 Launch Budget with 250000 Revenue and 110000 Cost");
+    assert_eq!(budget.slug, "q1-launch-budget-with-250000-revenue-and");
+    assert_eq!(budget.primary_file, format!("{}.fods", budget.slug));
+    assert_eq!(budget.files.len(), 2);
+    let evaluation = budget.evaluation.as_ref().unwrap();
+    assert_eq!(evaluation.formula_count, 24);
+    assert_eq!(evaluation.error_count, 0);
+    assert!(budget.file(&budget.primary_file).unwrap().contains("of:=SUM([.B2:.B5])"));
+    let json = JsonValue::parse(&budget.to_json().stringify()).unwrap();
+    assert_eq!(json.get("engine").and_then(JsonValue::as_str), Some("libreoffice"));
+    assert_eq!(json.get("mode").and_then(JsonValue::as_str), Some("calc"));
+    assert_eq!(json.get("formulaCount").and_then(JsonValue::as_i64), Some(24));
+
+    let deck = generate_libreoffice("O Code Launch Pitch Deck", None);
+    assert_eq!(deck.mode, OfficeMode::Impress);
+    assert_eq!(deck.files.len(), 1);
+    assert!(deck.primary_file.ends_with(".fodp"));
+    assert_eq!(deck.slug, "o-code-launch-pitch-deck");
+    assert!(deck.file(&deck.primary_file).unwrap().contains("<draw:page "));
+    assert_eq!(deck.to_json().get("mode").and_then(JsonValue::as_str), Some("impress"));
+
+    let brief = generate_libreoffice("Write a production launch specification with metrics 42", None);
+    assert_eq!(brief.mode, OfficeMode::Writer);
+    assert!(brief.file("write-a-production-launch-specification.fodt").is_some() || brief.primary_file.ends_with(".fodt"));
+    assert!(brief.files.iter().any(|(name, _)| name.ends_with(".md")));
+
+    let tr_budget = generate_libreoffice("Üretim lansman bütçesi tablosu hazırla", None);
+    assert_eq!(tr_budget.mode, OfficeMode::Calc);
+    let tr_fods = tr_budget.files.iter().find(|(name, _)| name.ends_with(".fods")).unwrap();
+    assert!(tr_fods.1.contains("Çeyrek"));
+    assert!(tr_fods.1.contains("Gelir"));
+
+    let tr_deck = generate_libreoffice("Lansman sunumu hazırla", None);
+    assert_eq!(tr_deck.mode, OfficeMode::Impress);
+    assert!(tr_deck.files[0].1.contains("Temel Ölçütler"));
+
+    let tr_writer = generate_libreoffice("Toplantı raporu yaz", None);
+    assert_eq!(tr_writer.mode, OfficeMode::Writer);
+    assert!(tr_writer.files[0].1.contains("Genel Bakış"));
+
+    let forced = generate_libreoffice("Anything", Some(OfficeMode::Impress));
+    assert_eq!(forced.mode, OfficeMode::Impress);
+    assert_eq!(OfficeMode::parse("writer"), Some(OfficeMode::Writer));
+    assert_eq!(OfficeMode::parse("calc"), Some(OfficeMode::Calc));
+    assert_eq!(OfficeMode::parse("impress"), Some(OfficeMode::Impress));
+    assert_eq!(OfficeMode::parse("bogus"), None);
+
+    assert_eq!(to_open_formula("=IF(D2>0,\"Yes\",\"No\")").as_deref(), Some("of:=IF([.D2]>0;\"Yes\";\"No\")"));
+    assert_eq!(to_open_formula("=SUM(B2:B5)").as_deref(), Some("of:=SUM([.B2:.B5])"));
+    assert_eq!(to_open_formula("B2+B3"), None);
+}

@@ -671,7 +671,7 @@ jobs:
             echo '- **Orchestrator-Subagent-Swarm Studio**: Coordinator plans, specialist subagents, parallel swarm waves, and QA verification.'
             echo '- **Second Brain**: Local Markdown knowledge vault with workspace indexing, note capture, and context packs.'
             echo '- **Analysis Modes**: Debug, Technical Debt, Security, and Architecture & Performance analyzers with Problems diagnostics.'
-            echo '- **Embedded Creative Cores**: Godot 4, Blender 3D, and Motion Video Studio with portable local runtimes.'
+            echo '- **Embedded Creative & Office Cores**: Godot 4, Blender 3D, Motion Video, and LibreOffice Document Core (Writer / Calc / Impress) with OpenDocument, PDF, DOCX, XLSX, and PPTX export.'
             echo '- **Open VSX & Auto-Updates**: Extension discovery, installation, and automatic updates from Open VSX.'
             echo '- **Zero Data Retention (ZDR)**: No telemetry, crash reporting, or prompt/code storage; stateless in-memory processing only.'
             echo
