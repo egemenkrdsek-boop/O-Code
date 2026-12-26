@@ -1,0 +1,4 @@
+# O Code Rust core has zero external crates.io dependencies and must always
+# build offline on Windows (x86_64-pc-windows-msvc) and Linux (x86_64-unknown-linux-gnu).
+[net]
+offline = true

@@ -1,0 +1,9 @@
+[package]
+name = "ocode-json"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Strict zero-dependency RFC 8259 JSON parser and serializer for O Code"
+
+[dependencies]

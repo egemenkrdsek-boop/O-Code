@@ -13,7 +13,7 @@ import { toErrorMessage } from '../../base/common/errorMessage.js';
 import { Event } from '../../base/common/event.js';
 import { parse } from '../../base/common/jsonc.js';
 import { getPathLabel } from '../../base/common/labels.js';
-import { Disposable, DisposableStore, toDisposable } from '../../base/common/lifecycle.js';
+import { Disposable, DisposableStore, isDisposable, toDisposable } from '../../base/common/lifecycle.js';
 import { Schemas, VSCODE_AUTHORITY } from '../../base/common/network.js';
 import { join, posix } from '../../base/common/path.js';
 import { mark } from '../../base/common/performance.js';
@@ -157,6 +157,10 @@ import ErrorTelemetry from '../../platform/telemetry/electron-main/errorTelemetr
 import { IProtocolMainService } from '../../platform/protocol/electron-main/protocol.js';
 import { createRemoteResourceRequestHandler } from '../../platform/protocol/electron-main/remoteResourceProtocol.js';
 import { logNodeCompileCacheStatus, markNodeCompileCacheReady, waitForNodeCompileCacheReady } from '../../base/node/nodeCompileCache.js';
+import { IOCodeEngineProcessService, OCODE_ENGINES_IPC_CHANNEL } from '../../platform/ocode/common/ocodeEnginesTypes.js';
+import { IOCodeRustCoreService, OCODE_RUST_CORE_IPC_CHANNEL } from '../../platform/ocode/common/ocodeRustCore.js';
+import { OCodeEngineProcessService } from '../../platform/ocode/node/ocodeEngineProcessService.js';
+import { OCodeRustCoreService } from '../../platform/ocode/node/ocodeRustCoreService.js';
 
 type OSProxyConfigEvent = {
 	readonly success: boolean;
@@ -1313,6 +1317,10 @@ export class CodeApplication extends Disposable {
 		services.set(IAgentNetworkFilterService, new SyncDescriptor(AgentNetworkFilterService, undefined, true));
 		services.set(IWebContentExtractorService, new SyncDescriptor(NativeWebContentExtractorService, undefined, false /* proxied to other processes */));
 
+		// O Code Rust Core Engine & Creative Engines
+		services.set(IOCodeRustCoreService, new SyncDescriptor(OCodeRustCoreService));
+		services.set(IOCodeEngineProcessService, new SyncDescriptor(OCodeEngineProcessService));
+
 		// Webview Manager
 		services.set(IWebviewManagerService, new SyncDescriptor(WebviewMainService));
 
@@ -1568,6 +1576,17 @@ export class CodeApplication extends Disposable {
 		// Utility Process Worker
 		const utilityProcessWorkerChannel = ProxyChannel.fromService(accessor.get(IUtilityProcessWorkerMainService), disposables);
 		mainProcessElectronServer.registerChannel(ipcUtilityProcessWorkerChannelName, utilityProcessWorkerChannel);
+
+		// O Code Rust Core Engine & Creative Engines
+		const ocodeRustCoreService = accessor.get(IOCodeRustCoreService);
+		if (isDisposable(ocodeRustCoreService)) {
+			disposables.add(ocodeRustCoreService);
+		}
+		const ocodeRustCoreChannel = ProxyChannel.fromService(ocodeRustCoreService, disposables);
+		mainProcessElectronServer.registerChannel(OCODE_RUST_CORE_IPC_CHANNEL, ocodeRustCoreChannel);
+
+		const ocodeEngineProcessChannel = ProxyChannel.fromService(accessor.get(IOCodeEngineProcessService), disposables);
+		mainProcessElectronServer.registerChannel(OCODE_ENGINES_IPC_CHANNEL, ocodeEngineProcessChannel);
 	}
 
 	private async openFirstWindow(accessor: ServicesAccessor, initialProtocolUrls: IInitialProtocolUrls | undefined): Promise<ICodeWindow[]> {

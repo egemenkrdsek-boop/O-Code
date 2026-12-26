@@ -470,6 +470,23 @@ suite('O Code Title Case & Brand Normalization', () => {
 			assert.strictEqual(toOCodeTitleCase('{0}ms ago'), '{0}ms Ago');
 		});
 
+		test('preserves Rust attributes and placeholder units in Title Case labels', () => {
+			assert.deepStrictEqual(
+				[
+					toOCodeTitleCase('Rust Core Engine: Memory-Safe (#![forbid(unsafe_code)])'),
+					toOCodeTitleCase('Yes (#![forbid(unsafe_code)])'),
+					toOCodeTitleCase('{0} ms'),
+					toOCodeTitleCase('Apply #[derive(Debug)] to struct'),
+				],
+				[
+					'Rust Core Engine: Memory-Safe (#![forbid(unsafe_code)])',
+					'Yes (#![forbid(unsafe_code)])',
+					'{0} ms',
+					'Apply #[derive(Debug)] to Struct',
+				],
+			);
+		});
+
 		test('preserves intentional ALL_CAPS acronyms in mixed-case titles', () => {
 			assert.strictEqual(toOCodeTitleCase('Open File (HEAD)'), 'Open File (HEAD)');
 			assert.strictEqual(toOCodeTitleCase('PHP Language Basics'), 'PHP Language Basics');

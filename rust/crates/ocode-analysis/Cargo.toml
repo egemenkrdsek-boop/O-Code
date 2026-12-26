@@ -1,0 +1,11 @@
+[package]
+name = "ocode-analysis"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Native Rust Debug, Technical Debt, Security SAST/ZDR and Architecture analyzers for O Code"
+
+[dependencies]
+ocode-json = { path = "../ocode-json" }
+ocode-zdr = { path = "../ocode-zdr" }

@@ -301,6 +301,20 @@ function packageTask(platform: string, arch: string, sourceFolderName: string, d
 				'node_modules/zod/**'
 			], 'node_modules.asar'));
 
+		// O Code Rust Core Engine binary (bundled into resources/app/bin)
+		const rustCoreBinaryName = platform === 'win32' ? 'ocode-core.exe' : 'ocode-core';
+		const rustCoreBinaryPath = path.join(root, 'rust', 'target', 'release', rustCoreBinaryName);
+		let rustCoreBinary: NodeJS.ReadWriteStream | undefined;
+		if (fs.existsSync(rustCoreBinaryPath)) {
+			rustCoreBinary = gulp.src(rustCoreBinaryPath, { base: path.dirname(rustCoreBinaryPath) })
+				.pipe(rename(function (file) { file.dirname = 'bin'; }));
+			if (platform !== 'win32') {
+				rustCoreBinary = rustCoreBinary.pipe(util.setExecutableBit(['bin/**']));
+			}
+		} else {
+			console.warn(`[O Code] Warning: Rust Core binary not found at ${rustCoreBinaryPath}. Run 'cargo build --release --manifest-path rust/Cargo.toml' before packaging.`);
+		}
+
 		const mergeStreams = [
 			packageJsonStream,
 			productJsonStream,
@@ -308,7 +322,8 @@ function packageTask(platform: string, arch: string, sourceFolderName: string, d
 			api,
 			telemetry,
 			sources,
-			deps
+			deps,
+			...(rustCoreBinary ? [rustCoreBinary] : [])
 		];
 		let all = merge(...mergeStreams);
 

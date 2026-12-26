@@ -28,6 +28,7 @@ vscode.db
 /.profile-oss
 /cli/target
 /cli/openssl
+/rust/target
 /copilot_shim/target
 product.overrides.json
 *.snap.actual

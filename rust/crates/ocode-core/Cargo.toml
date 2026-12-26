@@ -1,0 +1,20 @@
+[package]
+name = "ocode-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "O Code memory-safe native Rust core binary and persistent JSON-RPC 2.0 stdio daemon"
+
+[[bin]]
+name = "ocode-core"
+path = "src/main.rs"
+
+[dependencies]
+ocode-json = { path = "../ocode-json" }
+ocode-zdr = { path = "../ocode-zdr" }
+ocode-titlecase = { path = "../ocode-titlecase" }
+ocode-brain = { path = "../ocode-brain" }
+ocode-analysis = { path = "../ocode-analysis" }
+ocode-swarm = { path = "../ocode-swarm" }
+ocode-engines = { path = "../ocode-engines" }

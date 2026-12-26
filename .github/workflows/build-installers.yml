@@ -206,6 +206,45 @@ jobs:
           }
           Write-Host "Verified $dllName ($expectedHash)"
 
+      - name: Verify Rust toolchain
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (-not (Get-Command cargo -ErrorAction SilentlyContinue)) {
+            Write-Host 'cargo not found; installing Rust stable via rustup...'
+            Invoke-WebRequest -Uri https://win.rustup.rs/x86_64 -OutFile "$env:TEMP\rustup-init.exe"
+            & "$env:TEMP\rustup-init.exe" -y --profile minimal
+            $cargoBin = Join-Path $env:USERPROFILE '.cargo\bin'
+            $cargoBin | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+            $env:PATH = "$cargoBin;$env:PATH"
+          }
+          rustc --version
+          cargo --version
+          if ($LASTEXITCODE -ne 0) {
+            throw 'Rust toolchain is required to build ocode-core'
+          }
+
+      - name: Test and build O Code Rust Core (Windows)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          cargo test --manifest-path rust/Cargo.toml
+          if ($LASTEXITCODE -ne 0) {
+            throw "Rust Core tests failed with exit code $LASTEXITCODE"
+          }
+          cargo build --release --manifest-path rust/Cargo.toml
+          if ($LASTEXITCODE -ne 0) {
+            throw "Rust Core release build failed with exit code $LASTEXITCODE"
+          }
+          $binary = Join-Path 'rust\target\release' 'ocode-core.exe'
+          if (-not (Test-Path -LiteralPath $binary -PathType Leaf)) {
+            throw "Rust Core release binary not found: $binary"
+          }
+          & $binary version
+          if ($LASTEXITCODE -ne 0) {
+            throw "Rust Core version smoke check failed with exit code $LASTEXITCODE"
+          }
+
       - name: Build Windows client
         shell: pwsh
         run: |
@@ -292,6 +331,20 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
+          $clientDir = Join-Path (Split-Path -Parent $env:GITHUB_WORKSPACE) 'VSCode-win32-x64'
+          $requiredAssets = @(
+            'resources/app/bin/ocode-core.exe',
+            'resources/app/extensions/ocode-language-pack-tr/translations/tr.json'
+          )
+          foreach ($relative in $requiredAssets) {
+            $assetPath = Join-Path $clientDir $relative
+            if (-not (Test-Path -LiteralPath $assetPath -PathType Leaf)) {
+              throw "Packaged Windows application is missing required O Code asset: $assetPath"
+            }
+            if ((Get-Item -LiteralPath $assetPath).Length -le 0) {
+              throw "Packaged Windows application asset is empty: $assetPath"
+            }
+          }
           $outDir = (Resolve-Path -LiteralPath 'dist/installers/windows-x64').Path
           $version = '${{ steps.meta.outputs.version }}'
           $expected = @(
@@ -453,6 +506,30 @@ jobs:
       - name: Download built-in extensions
         run: node build/lib/builtInExtensions.ts
 
+      - name: Verify Rust toolchain
+        run: |
+          set -euo pipefail
+          if ! command -v cargo >/dev/null 2>&1; then
+            echo 'cargo not found; installing Rust stable via rustup...'
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+            echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+            export PATH="$HOME/.cargo/bin:$PATH"
+          fi
+          rustc --version
+          cargo --version
+
+      - name: Test and build O Code Rust Core (Linux)
+        run: |
+          set -euo pipefail
+          cargo test --manifest-path rust/Cargo.toml
+          cargo build --release --manifest-path rust/Cargo.toml
+          binary="rust/target/release/ocode-core"
+          if [ ! -x "$binary" ]; then
+            echo "error: Rust Core release binary not found or not executable: $binary" >&2
+            exit 1
+          fi
+          "$binary" version
+
       - name: Build Linux client (x64)
         run: pnpm run gulp vscode-linux-x64-min
 
@@ -488,6 +565,10 @@ jobs:
       - name: Verify artifacts and generate SHA-256 checksums
         run: |
           set -euo pipefail
+          client_dir="$GITHUB_WORKSPACE/../VSCode-linux-x64"
+          test -x "$client_dir/resources/app/bin/ocode-core" || { echo 'error: packaged app is missing executable resources/app/bin/ocode-core' >&2; exit 1; }
+          test -s "$client_dir/resources/app/extensions/ocode-language-pack-tr/translations/tr.json" || { echo 'error: packaged app is missing resources/app/extensions/ocode-language-pack-tr/translations/tr.json' >&2; exit 1; }
+          "$client_dir/resources/app/bin/ocode-core" version
           version='${{ steps.meta.outputs.version }}'
           cd dist/installers/linux-x64
           test -s "O-Code-${version}-x64.AppImage"
@@ -582,6 +663,17 @@ jobs:
             echo "## O Code ${version}"
             echo
             echo "Native installers for Windows and Linux, built from commit \`${GITHUB_SHA}\`."
+            echo
+            echo "### Highlights"
+            echo
+            echo '- **Öz Türkçe (tr)**: Built-in offline Turkish display language pack with one-click switching (no Marketplace required).'
+            echo '- **Memory-Safe Rust Core (`ocode-core`)**: Native Rust engine with `#![forbid(unsafe_code)]` and zero disk state.'
+            echo '- **Orchestrator-Subagent-Swarm Studio**: Coordinator plans, specialist subagents, parallel swarm waves, and QA verification.'
+            echo '- **Second Brain**: Local Markdown knowledge vault with workspace indexing, note capture, and context packs.'
+            echo '- **Analysis Modes**: Debug, Technical Debt, Security, and Architecture & Performance analyzers with Problems diagnostics.'
+            echo '- **Embedded Creative Cores**: Godot 4, Blender 3D, and Motion Video Studio with portable local runtimes.'
+            echo '- **Open VSX & Auto-Updates**: Extension discovery, installation, and automatic updates from Open VSX.'
+            echo '- **Zero Data Retention (ZDR)**: No telemetry, crash reporting, or prompt/code storage; stateless in-memory processing only.'
             echo
             echo "### Installers"
             echo

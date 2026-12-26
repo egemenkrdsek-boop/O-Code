@@ -1,0 +1,10 @@
+[package]
+name = "ocode-engines"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Native Rust creative engines: Godot .tscn generator/parser, Blender procedural 3D mesh exporter and Motion keyframe/spring evaluator"
+
+[dependencies]
+ocode-json = { path = "../ocode-json" }

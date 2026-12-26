@@ -198,6 +198,11 @@ async function showZdrPolicy(accessor: ServicesAccessor): Promise<void> {
 			label: localize('ocode.zdr.extensionsLabel', 'Extensions Gallery: Open VSX with Auto-Updates'),
 			detail: localize('ocode.zdr.extensionsDetail', 'Extensions update automatically from Open VSX without storing installed extension lists.'),
 		},
+		{
+			id: 'rustCore',
+			label: localize('ocode.zdr.rustCoreLabel', 'Rust Core Engine: Memory-Safe (#![forbid(unsafe_code)])'),
+			detail: localize('ocode.zdr.rustCoreDetail', 'The native O Code Rust Core Engine runs with unsafe code forbidden at compile time and keeps zero disk state.'),
+		},
 	];
 
 	await quickInputService.pick(items, {

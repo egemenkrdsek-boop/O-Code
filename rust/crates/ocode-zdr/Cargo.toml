@@ -1,0 +1,10 @@
+[package]
+name = "ocode-zdr"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "O Code Strict Zero Data Retention engine (pure-Rust SHA-256, secret scrubbing, PII/telemetry detection, attestation)"
+
+[dependencies]
+ocode-json = { path = "../ocode-json" }

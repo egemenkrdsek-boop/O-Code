@@ -776,6 +776,7 @@ interface IToken {
 const RE_CODE_FENCE = /```[\s\S]*?```/y;
 const RE_CODE_SPAN = /`[^`\n]*`/y;
 const RE_HTML_TAG = /<\/?[A-Za-z][^>]*>/y;
+const RE_RUST_ATTRIBUTE = /#!?\[[^\]\n]*\]/y;
 const RE_PLACEHOLDER = /\{(?:\d+(?::[^}]+)?|[A-Za-z_][A-Za-z0-9_:.-]*)\}/y;
 const RE_TEMPLATE_INTERP = /\$\{[^}]+\}/y;
 const RE_PRINTF = /%(?:\d+\$)?[sd]|%%/y;
@@ -864,6 +865,16 @@ function tokenize(text: string): IToken[] {
 			if (tag) {
 				tokens.push({ type: 'markup', raw: tag });
 				i += tag.length;
+				continue;
+			}
+		}
+
+		// Rust attributes (e.g. #![forbid(unsafe_code)], #[derive(Debug)])
+		if (ch === '#') {
+			const rustAttribute = matchSticky(RE_RUST_ATTRIBUTE, text, i);
+			if (rustAttribute) {
+				tokens.push({ type: 'tech', raw: rustAttribute });
+				i += rustAttribute.length;
 				continue;
 			}
 		}
@@ -1137,9 +1148,13 @@ function toOCodeTitleCaseImpl(text: string): string {
 			continue;
 		}
 		// Preserve compact unit suffixes attached to placeholders (e.g. "{0}ms", "{0}s")
-		if (i > 0 && tokens[i - 1].type === 'placeholder' && UNIT_SUFFIX_RE.test(token.raw) && token.raw === token.raw.toLowerCase()) {
-			out.push(token.raw);
-			continue;
+		// and space-separated measurement units after placeholders (e.g. "{0} ms").
+		if (i > 0 && UNIT_SUFFIX_RE.test(token.raw) && token.raw === token.raw.toLowerCase()) {
+			const previous = tokens[i - 1];
+			if (previous.type === 'placeholder' || (previous.type === 'space' && i > 1 && tokens[i - 2].type === 'placeholder')) {
+				out.push(token.raw);
+				continue;
+			}
 		}
 		const isFirstWord = i === firstContentIndex;
 		const isLastWord = i === lastContentIndex;

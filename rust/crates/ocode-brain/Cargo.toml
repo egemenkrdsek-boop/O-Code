@@ -1,0 +1,10 @@
+[package]
+name = "ocode-brain"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Native Rust Second Brain engine: parallel Markdown walker, wikilink graph, BM25 search and context packs"
+
+[dependencies]
+ocode-json = { path = "../ocode-json" }

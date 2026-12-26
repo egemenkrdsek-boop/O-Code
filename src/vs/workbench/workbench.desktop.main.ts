@@ -238,6 +238,13 @@ import './contrib/keybindingsExport/electron-browser/keybindingsExport.contribut
 // System-wide (OS global) Keybindings
 import './contrib/keybindings/electron-browser/systemWideKeybindings.contribution.js';
 import './contrib/ocode/browser/ocode.contribution.js';
+import './contrib/ocode/browser/ocodeLocale.contribution.js';
+import './contrib/ocode/electron-browser/ocodeRustCoreClient.js';
+import './contrib/ocodeSwarm/browser/ocodeSwarm.contribution.js';
+import './contrib/ocodeBrain/browser/ocodeBrain.contribution.js';
+import './contrib/ocodeAnalysis/browser/ocodeAnalysis.contribution.js';
+import './contrib/ocodeEngines/electron-browser/ocodeEngineProcessClient.js';
+import './contrib/ocodeEngines/browser/ocodeEngines.contribution.js';
 
 //#endregion
 

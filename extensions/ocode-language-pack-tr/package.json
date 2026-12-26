@@ -1,0 +1,26 @@
+{
+	"name": "ocode-language-pack-tr",
+	"displayName": "O Code — Öz Türkçe Dil Paketi",
+	"description": "O Code için yerel Öz Türkçe dil paketi.",
+	"version": "1.0.0",
+	"publisher": "ocode",
+	"license": "MIT",
+	"engines": {
+		"vscode": "^1.152.0"
+	},
+	"contributes": {
+		"localizations": [
+			{
+				"languageId": "tr",
+				"languageName": "Turkish",
+				"localizedLanguageName": "Öz Türkçe",
+				"translations": [
+					{
+						"id": "vscode",
+						"path": "./translations/tr.json"
+					}
+				]
+			}
+		]
+	}
+}
