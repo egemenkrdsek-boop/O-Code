@@ -796,6 +796,9 @@ suite('O Code Embedded Engines - Studio HTML & Localization', () => {
 			launcherOfficeCard: enLauncher.includes('LibreOffice Document Core') && enLauncher.includes('Open LibreOffice Core') && trLauncher.includes('LibreOffice Belge Çekirdeği') && trLauncher.includes('LibreOffice Çekirdeğini Aç'),
 			csp: enHtml.includes("default-src 'none'; script-src 'unsafe-inline'"),
 			noExternalScript: !/<script[^>]+src=/.test(enHtml) && !/<link[^>]+href=/.test(enHtml),
+			noCustomStudioLogo: !enHtml.includes('brandLogo') && !trHtml.includes('brandLogo') && !enLauncher.includes('brandLogo') && !trLauncher.includes('brandLogo')
+				&& !studioScript.includes('drawBrandLogo') && !enLauncher.includes('drawLogo') && !trLauncher.includes('drawLogo'),
+			noTabGlyphs: !enHtml.includes('tab-glyph') && !trHtml.includes('tab-glyph') && !enHtml.includes('\u25C6') && !trHtml.includes('\u25C6'),
 			noBluePurple: !forbiddenBluePurple.test(enHtml) && !forbiddenBluePurple.test(trHtml) && !forbiddenBluePurple.test(enLauncher) && !forbiddenBluePurple.test(trLauncher),
 			noBrandMentions: !brandPattern.test(enHtml) && !brandPattern.test(trHtml) && !brandPattern.test(enLauncher) && !brandPattern.test(trLauncher) && !brandPattern.test(JSON.stringify(data.strings)),
 			hasRecorder: studioScript.includes('canvas.captureStream') && studioScript.includes('MediaRecorder') && studioScript.includes('acquireVsCodeApi'),
@@ -829,6 +832,8 @@ suite('O Code Embedded Engines - Studio HTML & Localization', () => {
 			launcherOfficeCard: true,
 			csp: true,
 			noExternalScript: true,
+			noCustomStudioLogo: true,
+			noTabGlyphs: true,
 			noBluePurple: true,
 			noBrandMentions: true,
 			hasRecorder: true,
@@ -848,6 +853,101 @@ suite('O Code Embedded Engines - Studio HTML & Localization', () => {
 			},
 			logoGridRows: 13,
 			placeholderFree: true,
+		});
+	});
+
+	test('renders overlap-free studio layout primitives and clean motion ruler ticks', () => {
+		const enHtml = renderEnginesStudioHtml('en-US');
+		const trHtml = renderEnginesStudioHtml('tr-TR');
+		const enLauncher = renderEnginesLauncherHtml('en-US');
+		const trLauncher = renderEnginesLauncherHtml('tr-TR');
+		const studioScript = extractMainScript(enHtml);
+
+		const rulerFnMatch = /function motionRulerTicks\(total\)\{[\s\S]*?\n\}/.exec(studioScript);
+		assert.ok(rulerFnMatch, 'motionRulerTicks function must exist in the studio script');
+		const motionRulerTicks = new Function(`${rulerFnMatch[0]}; return motionRulerTicks;`)() as (total: number) => number[];
+
+		const summary = {
+			noCustomLogos: !enHtml.includes('brandLogo') && !enLauncher.includes('brandLogo')
+				&& !studioScript.includes('drawBrandLogo') && !enLauncher.includes('drawLogo') && !trLauncher.includes('drawLogo')
+				&& !enHtml.includes('tab-glyph') && !trHtml.includes('tab-glyph'),
+			typographyOnlyHeader: enHtml.includes('<div class="brand-title">O Code Creative &amp; Office Engines Studio</div>')
+				&& trHtml.includes('<div class="brand-title">O Code Yaratıcı ve Ofis Çekirdekleri Stüdyosu</div>')
+				&& !/<div class="brand">\s*<(?:canvas|svg|img)/.test(enHtml) && !/<div class="brand">\s*<(?:canvas|svg|img)/.test(enLauncher),
+			cleanTextTabs: [0, 1, 2, 3].every(index => enHtml.includes(`<button class="tab-btn${index === 0 ? ' active' : ''}" data-tab=`) && !enHtml.includes('tab-glyph'))
+				&& enHtml.includes('.tab-btn.active{color:var(--text);border-bottom-color:var(--accent);background:#111111}'),
+			dockedViewportBars: !enHtml.includes('viewport-overlay') && !trHtml.includes('viewport-overlay')
+				&& enHtml.includes('<div class="viewport-dock"><span class="dock-text" id="godotOverlayHint">')
+				&& enHtml.includes('<div class="viewport-status-bar"><span id="godotControlsHint">')
+				&& enHtml.includes('<div class="viewport-dock"><span class="dock-text">')
+				&& enHtml.includes('<div class="viewport-status-bar"><span id="blenderSelectedOverlay">'),
+			scrollableRails: enHtml.includes('.section.grow{flex:1 0 auto;min-height:0}')
+				&& enHtml.includes('#motionLayerList{min-height:150px}')
+				&& enHtml.includes('@media (max-height:760px){')
+				&& enHtml.includes('#panel-godot .side-panel:not(.right) .section.grow,#panel-motion .side-panel:not(.right) .section.grow,#panel-libreoffice .side-panel:not(.right) .section.grow{flex:1 1 0;min-height:120px}')
+				&& enHtml.includes('#panel-godot .side-panel:not(.right) .section.grow>.tree-list,#panel-motion .side-panel:not(.right) .section.grow>.object-list,#panel-libreoffice .side-panel:not(.right) .section.grow>.office-outline-list{flex:1 1 0;min-height:0}')
+				&& enHtml.includes('#motionLayerList{min-height:96px}')
+				&& enHtml.includes('.zdr-note .zdr-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}')
+				&& enHtml.includes('<div class="zdr-note"><span class="zdr-text"'),
+			godotTreeLayout: enHtml.includes('.engines-grid{display:grid;grid-template-columns:284px minmax(0,1fr) 316px;height:100%;min-height:0}')
+				&& enHtml.includes('@media (max-width:1280px){.engines-grid{grid-template-columns:284px minmax(0,1fr) 284px}}')
+				&& enHtml.includes('.tree-row{display:flex;align-items:center;gap:8px;')
+				&& enHtml.includes('.tree-row .tree-name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;')
+				&& enHtml.includes('.tree-row .tree-type{flex:0 0 auto;font-size:10px;opacity:.65;white-space:nowrap;')
+				&& studioScript.includes("name.className = 'tree-name'") && studioScript.includes("type.className = 'tree-type'")
+				&& studioScript.includes('row.style.paddingLeft = (6 + entry.depth * 10)'),
+			blenderLayout: enHtml.includes('class="section-title panel-head"><span class="section-title-label">')
+				&& enHtml.includes('.object-row .obj-info{display:flex;flex-direction:column;')
+				&& enHtml.includes('<div class="action-bar single-row">')
+				&& studioScript.includes("info.className = 'obj-info'") && studioScript.includes("actions.className = 'obj-actions'"),
+			motionExportGrid: enHtml.includes('.export-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}')
+				&& enHtml.includes('<div class="export-grid">')
+				&& ['btnMotionExportWebm', 'btnMotionExportJson', 'btnMotionRenderMp4', 'btnMotionInstallFfmpeg'].every(id => enHtml.includes(`id="${id}"`)),
+			conciseActionLabels: ['Export .WebM', 'Export .JSON', 'Render .MP4', 'Install FFmpeg', 'Export .OBJ', 'Render Blender', 'Install Blender'].every(label => enHtml.includes(label))
+				&& ['WebM Aktar', 'JSON Aktar', 'MP4 Oluştur', 'FFmpeg Kur', '.OBJ Aktar', 'Blender Oluştur', 'Blender Kur'].every(label => trHtml.includes(label)),
+			rulerTicks: {
+				oldBuggyStepRemoved: !studioScript.includes('Math.ceil(total / 8 / 5) * 5'),
+				closestGuard: studioScript.includes('(total - t) / Math.max(1, total) >= 0.12'),
+				rightAlignedLastTick: enHtml.includes('.ruler-tick.last{left:auto;right:6px;border-left:none;padding-left:0}'),
+				playheadClearsLabels: enHtml.includes('.ruler-tick{position:absolute;top:10px;height:15px;') && enHtml.includes('.playhead-handle{position:absolute;top:0;left:-3px;width:6px;height:8px;'),
+				t150: motionRulerTicks(150),
+				t180: motionRulerTicks(180),
+				t120: motionRulerTicks(120),
+				t110: motionRulerTicks(110),
+			},
+			officeLayout: enHtml.includes('.office-kpi-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:10px 0 0;flex:none}')
+				&& !studioScript.includes("cards.push({ label: T('officeFormulaCount'), value: String(evalData.formulaCount), accent: false })")
+				&& enHtml.includes('.office-doc-preview{padding-bottom:24px}')
+				&& enHtml.includes('class="office-paper office-doc-preview"')
+				&& !studioScript.includes('tt.length > 34')
+				&& enHtml.includes('.office-mode-switch{display:flex;align-items:stretch;gap:4px;'),
+			launcherWrapSafe: enLauncher.includes('.card-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;')
+				&& trLauncher.includes('.card-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;')
+				&& !enLauncher.includes('brandLogo') && !trLauncher.includes('brandLogo'),
+		};
+
+		assert.deepStrictEqual(summary, {
+			noCustomLogos: true,
+			typographyOnlyHeader: true,
+			cleanTextTabs: true,
+			dockedViewportBars: true,
+			scrollableRails: true,
+			godotTreeLayout: true,
+			blenderLayout: true,
+			motionExportGrid: true,
+			conciseActionLabels: true,
+			rulerTicks: {
+				oldBuggyStepRemoved: true,
+				closestGuard: true,
+				rightAlignedLastTick: true,
+				playheadClearsLabels: true,
+				t150: [0, 30, 60, 90, 120, 150],
+				t180: [0, 30, 60, 90, 120, 150, 180],
+				t120: [0, 20, 40, 60, 80, 100, 120],
+				t110: [0, 20, 40, 60, 80, 110],
+			},
+			officeLayout: true,
+			launcherWrapSafe: true,
 		});
 	});
 });

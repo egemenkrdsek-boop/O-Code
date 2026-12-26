@@ -122,7 +122,7 @@ const BRAIN_STRINGS_EN = {
 	statsTags: 'Tags',
 	statsOrphans: 'Orphans',
 	graphHeading: 'Knowledge Graph',
-	selectNodeHint: 'Drag to Pan · Scroll to Zoom · Drag Nodes to Rearrange · Click to Open',
+	selectNodeHint: 'Drag to Pan · Scroll to Zoom · Click to Open',
 	legendWikilink: 'Wikilink',
 	legendSharedTag: 'Shared Tag',
 	legendOrphan: 'Orphan',
@@ -204,7 +204,7 @@ const BRAIN_STRINGS_TR: Record<BrainStringKey, string> = {
 	statsTags: 'Etiketler',
 	statsOrphans: 'Yetimler',
 	graphHeading: 'Bilgi Grafiği',
-	selectNodeHint: 'Gezinmek için Kaydır · Yakınlaştırmak için Tekerlek · Düğümleri Sürükle · Açmak için Tıkla',
+	selectNodeHint: 'Gezinmek İçin Kaydır · Yakınlaştırmak İçin Tekerlek · Açmak İçin Tıkla',
 	legendWikilink: 'Vikibağlantı',
 	legendSharedTag: 'Ortak Etiket',
 	legendOrphan: 'Yetim',
@@ -469,20 +469,15 @@ html, body {
 	background: rgba(255, 0, 0, 0.12);
 	color: #FFFFFF;
 }
-.pill-dot {
-	display: inline-block;
-	width: 6px;
-	height: 6px;
-	border-radius: 50%;
-	background: #FF0000;
-	flex: none;
-}
 
 .btn {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
 	gap: 6px;
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
 	padding: 6px 12px;
 	border: 1px solid #2A2A2A;
 	border-radius: 4px;
@@ -530,8 +525,9 @@ input[type='search']::-webkit-search-cancel-button { -webkit-appearance: none; a
 .select { appearance: none; cursor: pointer; }
 .textarea {
 	resize: vertical;
-	min-height: 220px;
-	height: 280px;
+	min-height: 140px;
+	height: 180px;
+	max-height: 280px;
 	font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
 	font-size: 12px;
 	line-height: 1.55;
@@ -655,35 +651,29 @@ html, body { height: 100%; overflow: hidden; }
 .studio { display: flex; flex-direction: column; height: 100%; min-height: 0; background: #000000; }
 .topbar {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
-	gap: 14px;
+	gap: 6px 8px;
 	padding: 10px 14px;
 	background: #0A0A0A;
 	border-bottom: 1px solid #1F1F1F;
 	flex: none;
 }
-.brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.brand-mark {
-	width: 22px;
-	height: 22px;
-	border-radius: 50%;
-	background: #FF0000;
-	box-shadow: 0 0 14px rgba(255, 0, 0, 0.65), inset 0 0 0 4px #000000;
-	flex: none;
-}
+.brand { display: flex; align-items: center; min-width: 0; flex: 0 1 auto; }
 .brand-text { display: flex; flex-direction: column; min-width: 0; }
 .brand-title { margin: 0; font-size: 14px; font-weight: 700; color: #FFFFFF; letter-spacing: 0.01em; white-space: nowrap; }
 .brand-subtitle { font-size: 10px; color: #E5E5E5; opacity: 0.55; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.topbar-meta { display: flex; align-items: center; gap: 6px; margin-left: auto; min-width: 0; }
-.topbar-actions { display: flex; align-items: center; gap: 6px; flex: none; }
-.workspace { flex: 1; min-height: 0; display: grid; grid-template-columns: 292px minmax(240px, 1fr) 410px; }
+.topbar-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-left: auto; min-width: 0; }
+.topbar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; flex: 0 1 auto; }
+.workspace { flex: 1; min-height: 0; min-width: 0; display: grid; grid-template-columns: 292px minmax(240px, 1fr) 410px; overflow: hidden; }
 .panel { min-width: 0; min-height: 0; display: flex; flex-direction: column; background: #0A0A0A; border-right: 1px solid #1F1F1F; }
 .panel:last-child { border-right: none; }
 .panel-heading {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
 	justify-content: space-between;
-	gap: 8px;
+	gap: 6px 8px;
 	padding: 9px 12px;
 	border-bottom: 1px solid #1F1F1F;
 	background: #111111;
@@ -692,6 +682,7 @@ html, body { height: 100%; overflow: hidden; }
 	font-weight: 700;
 	letter-spacing: 0.06em;
 	flex: none;
+	min-width: 0;
 }
 .notes-panel { overflow: hidden; }
 .search-row { display: flex; gap: 4px; padding: 8px 8px 6px; align-items: center; }
@@ -708,13 +699,17 @@ html, body { height: 100%; overflow: hidden; }
 	background: #000000;
 	font-size: 10px;
 	color: #E5E5E5;
+	min-width: 0;
 }
 .stat strong { color: #FFFFFF; font-size: 13px; line-height: 1.1; }
 .stat strong.crimson { color: #FF0000; }
 .empty-list { padding: 22px 14px; text-align: center; color: #E5E5E5; opacity: 0.6; font-size: 12px; }
 .graph-panel { overflow: hidden; }
-.graph-heading .graph-hint { font-size: 10px; font-weight: 500; letter-spacing: 0; }
-.canvas-wrap { position: relative; flex: 1; min-height: 0; background: #000000; overflow: hidden; }
+.graph-title { white-space: nowrap; flex-shrink: 0; }
+.graph-controls { display: inline-flex; align-items: center; flex-wrap: nowrap; gap: 4px; flex-shrink: 0; }
+.graph-controls .btn { padding: 3px 8px; font-size: 11px; }
+.graph-controls .btn-icon { min-width: 26px; padding: 3px 6px; font-size: 13px; line-height: 1.1; }
+.canvas-wrap { position: relative; flex: 1 1 auto; min-height: 0; background: #000000; overflow: hidden; }
 #graph-canvas {
 	position: absolute;
 	inset: 0;
@@ -725,23 +720,22 @@ html, body { height: 100%; overflow: hidden; }
 	cursor: grab;
 	touch-action: none;
 }
-.graph-controls { position: absolute; top: 10px; right: 10px; display: flex; flex-direction: column; gap: 4px; }
-.graph-controls .btn { background: rgba(17, 17, 17, 0.92); }
 .graph-legend {
-	position: absolute;
-	left: 12px;
-	bottom: 12px;
 	display: flex;
 	flex-wrap: wrap;
-	gap: 12px;
-	padding: 6px 10px;
-	border: 1px solid #1F1F1F;
-	border-radius: 4px;
-	background: rgba(10, 10, 10, 0.9);
+	align-items: center;
+	justify-content: space-between;
+	gap: 6px 12px;
+	padding: 6px 12px;
+	border-top: 1px solid #1F1F1F;
+	background: #0A0A0A;
 	font-size: 10px;
 	color: #E5E5E5;
-	pointer-events: none;
+	flex: none;
+	min-width: 0;
 }
+.legend-items { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 10px; min-width: 0; }
+.legend-hint { color: #E5E5E5; opacity: 0.6; overflow-wrap: anywhere; }
 .legend-item { display: inline-flex; align-items: center; gap: 5px; }
 .legend-line { display: inline-block; width: 16px; height: 0; border-top: 2px solid #E5E5E5; }
 .legend-shared { border-top-color: #FF0000; border-top-style: dashed; }
@@ -758,7 +752,7 @@ html, body { height: 100%; overflow: hidden; }
 	pointer-events: none;
 }
 .graph-empty.visible { display: flex; }
-.editor-panel { overflow-y: auto; }
+.editor-panel { overflow-y: auto; padding-bottom: 18px; }
 .editor-heading .save-status { font-size: 10px; font-weight: 500; letter-spacing: 0; color: #FF0000; }
 .empty-state {
 	flex: 1;
@@ -772,16 +766,16 @@ html, body { height: 100%; overflow: hidden; }
 }
 .empty-title { color: #FFFFFF; font-size: 14px; font-weight: 600; }
 .empty-hint { color: #E5E5E5; opacity: 0.6; font-size: 12px; max-width: 280px; }
-.editor-form { display: flex; flex-direction: column; gap: 10px; padding: 12px; }
+.editor-form { display: flex; flex-direction: column; flex: 0 0 auto; gap: 8px; padding: 12px 12px 20px; min-width: 0; }
 .field-row { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; min-width: 0; }
 .field-label { font-size: 10px; font-weight: 700; letter-spacing: 0.05em; color: #E5E5E5; opacity: 0.7; }
-.field-hint { font-size: 10px; color: #E5E5E5; opacity: 0.5; }
-.editor-actions { display: flex; flex-wrap: wrap; gap: 6px; }
-.links-section { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding-top: 10px; border-top: 1px solid #1F1F1F; }
+.field-hint { font-size: 10px; color: #E5E5E5; opacity: 0.5; margin-top: 6px; }
+.editor-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.links-section { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px 12px; padding-top: 12px; margin-top: 4px; border-top: 1px solid #1F1F1F; min-width: 0; }
 .links-column { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
 .links-column.full { grid-column: 1 / -1; }
-.links-title { font-size: 10px; font-weight: 700; letter-spacing: 0.05em; color: #E5E5E5; opacity: 0.65; }
+.links-title { font-size: 10px; font-weight: 700; letter-spacing: 0.05em; color: #E5E5E5; opacity: 0.65; overflow-wrap: anywhere; }
 .link-pills { display: flex; flex-wrap: wrap; gap: 5px; }
 .link-pill {
 	max-width: 100%;
@@ -937,6 +931,7 @@ const BRAIN_STUDIO_SCRIPT = String.raw`
 	var simNodes = [];
 	var simEdges = [];
 	var view = { scale: 1, ox: 0, oy: 0 };
+	var worldBounds = { x: 220, y: 200 };
 	var canvasWidth = 0;
 	var canvasHeight = 0;
 	var dpr = 1;
@@ -959,15 +954,18 @@ const BRAIN_STUDIO_SCRIPT = String.raw`
 			var gn = graphNodes[j];
 			var old = previous[gn.id];
 			var angle = (j / Math.max(1, count)) * Math.PI * 2;
-			var orbit = 110 + 46 * Math.sqrt(count) * (0.6 + 0.4 * ((j % 3) / 2));
+			var spread = 58 + 30 * Math.sqrt(count);
+			var rx = Math.min(worldBounds.x * 0.92, spread);
+			var ry = Math.min(worldBounds.y * 0.92, spread);
+			var jitter = 0.82 + 0.18 * ((j % 3) / 2);
 			var node = {
 				id: gn.id,
 				title: gn.title,
 				category: gn.category,
 				degree: gn.degree || 0,
 				tags: gn.tags || [],
-				x: old ? old.x : Math.cos(angle) * orbit,
-				y: old ? old.y : Math.sin(angle) * orbit,
+				x: old ? old.x : Math.cos(angle) * rx * jitter,
+				y: old ? old.y : Math.sin(angle) * ry * jitter,
 				vx: old ? old.vx : 0,
 				vy: old ? old.vy : 0,
 				radius: 8 + Math.min(13, (gn.degree || 0) * 2.4)
@@ -992,8 +990,8 @@ const BRAIN_STUDIO_SCRIPT = String.raw`
 	function stepPhysics() {
 		var n = simNodes.length;
 		if (n === 0) { return; }
-		var repulsion = 6200;
-		var springLength = 150;
+		var repulsion = 5200;
+		var springLength = 128;
 		var springStrength = 0.022;
 		var centerGravity = 0.0045;
 		var damping = 0.86;
@@ -1044,7 +1042,40 @@ const BRAIN_STUDIO_SCRIPT = String.raw`
 			}
 			node.x += node.vx;
 			node.y += node.vy;
+			if (node.x > worldBounds.x) { node.x = worldBounds.x; node.vx = 0; }
+			else if (node.x < -worldBounds.x) { node.x = -worldBounds.x; node.vx = 0; }
+			if (node.y > worldBounds.y) { node.y = worldBounds.y; node.vy = 0; }
+			else if (node.y < -worldBounds.y) { node.y = -worldBounds.y; node.vy = 0; }
 		}
+	}
+
+	function wrapLabel(text, maxChars) {
+		var words = String(text || '').trim().split(/\s+/);
+		var lines = [];
+		var current = '';
+		for (var i = 0; i < words.length; i++) {
+			var word = words[i];
+			if (!word) { continue; }
+			while (word.length > maxChars) {
+				if (current) { lines.push(current); current = ''; }
+				lines.push(word.slice(0, maxChars));
+				word = word.slice(maxChars);
+			}
+			if (!word) { continue; }
+			var candidate = current ? current + ' ' + word : word;
+			if (candidate.length <= maxChars || !current) {
+				current = candidate;
+			} else {
+				lines.push(current);
+				current = word;
+			}
+		}
+		if (current) { lines.push(current); }
+		if (lines.length > 3) {
+			lines = lines.slice(0, 3);
+			lines[2] = lines[2].slice(0, Math.max(1, maxChars - 1)) + '\u2026';
+		}
+		return lines.length > 0 ? lines : [String(text || '')];
 	}
 
 	function isConnectedToSelected(node) {
@@ -1139,9 +1170,16 @@ const BRAIN_STUDIO_SCRIPT = String.raw`
 			ctx.textAlign = 'center';
 			ctx.textBaseline = 'top';
 			ctx.fillStyle = isSelected ? '#FFFFFF' : '#E5E5E5';
-			var label = node.title || node.id;
-			if (label.length > 24) { label = label.slice(0, 22) + '\u2026'; }
-			ctx.fillText(label, node.x, node.y + node.radius + 6);
+			var labelLines = wrapLabel(node.title || node.id, 22);
+			var labelTop = node.y + node.radius + 6;
+			ctx.lineWidth = 3;
+			ctx.strokeStyle = '#000000';
+			ctx.lineJoin = 'round';
+			for (var l = 0; l < labelLines.length; l++) {
+				var lineY = labelTop + l * 13;
+				ctx.strokeText(labelLines[l], node.x, lineY);
+				ctx.fillText(labelLines[l], node.x, lineY);
+			}
 			ctx.globalAlpha = 1;
 		}
 		ctx.restore();
@@ -1155,6 +1193,8 @@ const BRAIN_STUDIO_SCRIPT = String.raw`
 		canvasHeight = Math.max(1, Math.floor(rect.height));
 		canvas.width = Math.max(1, Math.floor(canvasWidth * dpr));
 		canvas.height = Math.max(1, Math.floor(canvasHeight * dpr));
+		worldBounds.x = Math.max(80, canvasWidth / 2 - 86);
+		worldBounds.y = Math.max(60, canvasHeight / 2 - 52);
 	}
 
 	function screenToWorld(clientX, clientY) {
@@ -1205,8 +1245,8 @@ const BRAIN_STUDIO_SCRIPT = String.raw`
 		canvas.addEventListener('pointermove', function (event) {
 			if (dragNode) {
 				var point = screenToWorld(event.clientX, event.clientY);
-				var nx = point.x + dragOffset.x;
-				var ny = point.y + dragOffset.y;
+				var nx = Math.max(-worldBounds.x, Math.min(worldBounds.x, point.x + dragOffset.x));
+				var ny = Math.max(-worldBounds.y, Math.min(worldBounds.y, point.y + dragOffset.y));
 				if (Math.abs(nx - dragNode.x) > 0.01 || Math.abs(ny - dragNode.y) > 0.01) { dragMoved = true; }
 				dragNode.x = nx;
 				dragNode.y = ny;
@@ -1848,12 +1888,29 @@ html, body { height: 100%; overflow: hidden; }
 	background: #0A0A0A;
 	flex: none;
 }
+.sb-title { font-size: 13px; font-weight: 700; color: #FFFFFF; line-height: 1.3; }
 .sb-badges { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
 .sb-sub { font-size: 10px; color: #E5E5E5; opacity: 0.55; }
 .sb-search-row { padding: 8px 10px 4px; flex: none; }
-.sb-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; padding: 6px 10px 8px; flex: none; }
-.sb-actions .btn { padding: 6px 8px; font-size: 11px; overflow: hidden; text-overflow: ellipsis; }
+.sb-actions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 5px; padding: 6px 10px 8px; flex: none; }
+.sb-actions .btn { padding: 6px 8px; font-size: 11px; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .sb-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 0 10px 8px; flex: none; }
+.sb-stats .stat {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 1px;
+	padding: 5px 2px;
+	border: 1px solid #1F1F1F;
+	border-radius: 4px;
+	background: #000000;
+	font-size: 10px;
+	color: #E5E5E5;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+.sb-stats .stat strong { color: #FFFFFF; font-size: 13px; line-height: 1.1; }
+.sb-stats .stat strong.crimson { color: #FF0000; }
 .sb-heading {
 	display: flex;
 	align-items: center;
@@ -1883,7 +1940,6 @@ html, body { height: 100%; overflow: hidden; }
 	opacity: 0.55;
 	flex: none;
 }
-.sb-footer-dot { width: 6px; height: 6px; border-radius: 50%; background: #FF0000; flex: none; }
 `;
 
 const BRAIN_SIDEBAR_SCRIPT = String.raw`
@@ -2227,7 +2283,6 @@ export function buildBrainStudioHtml(options: IBrainUiOptions = {}): string {
 	<div id="app" class="studio">
 		<header class="topbar">
 			<div class="brand">
-				<span class="brand-mark" aria-hidden="true"></span>
 				<div class="brand-text">
 					<h1 class="brand-title">${escapeHtml(s.studioTitle)}</h1>
 					<span class="brand-subtitle">${escapeHtml(s.studioSubtitle)}</span>
@@ -2235,7 +2290,7 @@ export function buildBrainStudioHtml(options: IBrainUiOptions = {}): string {
 			</div>
 			<div class="topbar-meta">
 				<span id="workspace-pill" class="pill">${escapeHtml(boot.workspaceName)}</span>
-				<span class="pill pill-crimson"><span class="pill-dot" aria-hidden="true"></span>${escapeHtml(s.zdrBadge)}</span>
+				<span class="pill pill-crimson">${escapeHtml(s.zdrBadge)}</span>
 			</div>
 			<div class="topbar-actions">
 				<button id="btn-new" class="btn btn-primary" type="button">${escapeHtml(s.newNote)}</button>
@@ -2265,23 +2320,25 @@ export function buildBrainStudioHtml(options: IBrainUiOptions = {}): string {
 			</aside>
 			<section class="panel graph-panel">
 				<div class="panel-heading graph-heading">
-					<span>${escapeHtml(s.graphHeading)}</span>
-					<span class="muted graph-hint">${escapeHtml(s.selectNodeHint)}</span>
-				</div>
-				<div id="canvas-wrap" class="canvas-wrap">
-					<canvas id="graph-canvas" tabindex="0" aria-label="${attr(s.graphHeading)}"></canvas>
-					<div class="graph-controls">
+					<span class="graph-title">${escapeHtml(s.graphHeading)}</span>
+					<div class="graph-controls" role="group" aria-label="${attr(s.graphHeading)}">
 						<button id="btn-zoom-in" class="btn btn-icon" type="button" title="${attr(s.zoomIn)}" aria-label="${attr(s.zoomIn)}">+</button>
 						<button id="btn-zoom-out" class="btn btn-icon" type="button" title="${attr(s.zoomOut)}" aria-label="${attr(s.zoomOut)}">&minus;</button>
 						<button id="btn-reset-view" class="btn btn-icon" type="button" title="${attr(s.resetView)}" aria-label="${attr(s.resetView)}">&#8634;</button>
 						<button id="btn-physics" class="btn" type="button" title="${attr(s.pausePhysics)}">${escapeHtml(s.pausePhysics)}</button>
 					</div>
-					<div class="graph-legend">
+				</div>
+				<div id="canvas-wrap" class="canvas-wrap">
+					<canvas id="graph-canvas" tabindex="0" aria-label="${attr(s.graphHeading)}"></canvas>
+					<div id="graph-empty" class="graph-empty visible">${escapeHtml(s.noNotes)}</div>
+				</div>
+				<div class="graph-legend">
+					<div class="legend-items">
 						<span class="legend-item"><i class="legend-line" aria-hidden="true"></i>${escapeHtml(s.legendWikilink)}</span>
 						<span class="legend-item"><i class="legend-line legend-shared" aria-hidden="true"></i>${escapeHtml(s.legendSharedTag)}</span>
 						<span class="legend-item"><i class="legend-dot" aria-hidden="true"></i>${escapeHtml(s.legendOrphan)}</span>
 					</div>
-					<div id="graph-empty" class="graph-empty visible">${escapeHtml(s.noNotes)}</div>
+					<span class="legend-hint">${escapeHtml(s.selectNodeHint)}</span>
 				</div>
 			</section>
 			<section class="panel editor-panel">
@@ -2370,11 +2427,12 @@ export function buildBrainSidebarHtml(options: IBrainUiOptions = {}): string {
 <body>
 	<div id="app" class="sb">
 		<div class="sb-header">
+			<div class="sb-title">${escapeHtml(s.studioTitle)}</div>
+			<div class="sb-sub">${escapeHtml(s.studioSubtitle)}</div>
 			<div class="sb-badges">
 				<span id="sb-workspace" class="pill">${escapeHtml(boot.workspaceName)}</span>
-				<span class="pill pill-crimson"><span class="pill-dot" aria-hidden="true"></span>${escapeHtml(s.zdrBadge)}</span>
+				<span class="pill pill-crimson">${escapeHtml(s.zdrBadge)}</span>
 			</div>
-			<div class="sb-sub">${escapeHtml(s.studioSubtitle)}</div>
 		</div>
 		<div class="sb-search-row">
 			<input id="sb-search" class="input" type="search" placeholder="${attr(s.searchPlaceholder)}" aria-label="${attr(s.searchPlaceholder)}" autocomplete="off" spellcheck="false">
@@ -2395,7 +2453,6 @@ export function buildBrainSidebarHtml(options: IBrainUiOptions = {}): string {
 			<div id="sb-list" class="note-list"></div>
 		</div>
 		<div class="sb-footer">
-			<span class="sb-footer-dot" aria-hidden="true"></span>
 			<span>${escapeHtml(s.zdrFooter)}</span>
 		</div>
 	</div>

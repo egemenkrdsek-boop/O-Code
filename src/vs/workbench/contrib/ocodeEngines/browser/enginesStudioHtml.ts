@@ -73,12 +73,12 @@ const EN = {
 	runtimeDetectFailed: 'Runtime detection unavailable.',
 	installing: 'Installing...',
 	installGodot: 'Install Embedded Godot 4',
-	installBlender: 'Install Embedded Blender',
-	installFfmpeg: 'Install Embedded FFmpeg',
+	installBlender: 'Install Blender',
+	installFfmpeg: 'Install FFmpeg',
 	installLibreoffice: 'Install LibreOffice',
 	consoleTitle: 'Engine Console',
 	clear: 'Clear',
-	zdrNote: '100% Local · ~/.o-code/engines · Zero Telemetry',
+	zdrNote: '100% Local · Zero Telemetry',
 	workspaceError: 'Open a folder or workspace first to write files.',
 	filesWritten: 'Wrote {0} files to {1}',
 	engineFailed: 'Engine failed: {0}',
@@ -164,10 +164,10 @@ const EN = {
 	topView: 'Top',
 	wireframe: 'Wireframe',
 	autoRotate: 'Auto-Rotate',
-	exportObj: 'Export .OBJ + .MTL',
+	exportObj: 'Export .OBJ',
 	exportStl: 'Export .STL',
 	exportPy: 'Export .PY',
-	renderBlender: 'Render with Blender Core',
+	renderBlender: 'Render Blender',
 	pythonScriptTitle: 'Python bpy Script',
 	overlayOrbit: 'Drag to Orbit · Wheel to Zoom · Right-Drag to Pan',
 	objectsLabel: 'Objects',
@@ -188,9 +188,9 @@ const EN = {
 	motionPromptTitle: 'Prompt to Motion',
 	motionPromptPlaceholder: 'Describe a video, e.g. vertical 6s promo with title SHIP FASTER',
 	exportTitle: 'Export',
-	exportWebm: 'Export .WebM Video',
-	exportJson: 'Export .Motion JSON',
-	renderMp4: 'Render .MP4 via FFmpeg Core',
+	exportWebm: 'Export .WebM',
+	exportJson: 'Export .JSON',
+	renderMp4: 'Render .MP4',
 	layersTitle: 'Layers',
 	keyframeTimeline: 'Keyframe Timeline',
 	compositionInspector: 'Composition Inspector',
@@ -357,12 +357,12 @@ const TR: Record<StudioStringKey, string> = {
 	runtimeDetectFailed: 'Çalışma zamanı algılama kullanılamıyor.',
 	installing: 'Kuruluyor...',
 	installGodot: 'Gömülü Godot 4 Kur',
-	installBlender: 'Gömülü Blender Kur',
-	installFfmpeg: 'Gömülü FFmpeg Kur',
+	installBlender: 'Blender Kur',
+	installFfmpeg: 'FFmpeg Kur',
 	installLibreoffice: 'Gömülü LibreOffice Kur',
 	consoleTitle: 'Çekirdek Konsolu',
 	clear: 'Temizle',
-	zdrNote: '%100 Yerel · ~/.o-code/engines · Sıfır Telemetri',
+	zdrNote: '%100 Yerel · Sıfır Telemetri',
 	workspaceError: 'Dosya yazmak için önce bir klasör veya çalışma alanı açın.',
 	filesWritten: '{1} konumuna {0} dosya yazıldı',
 	engineFailed: 'Çekirdek başarısız: {0}',
@@ -448,10 +448,10 @@ const TR: Record<StudioStringKey, string> = {
 	topView: 'Üst',
 	wireframe: 'Tel Kafes',
 	autoRotate: 'Otomatik Döndür',
-	exportObj: '.OBJ + .MTL Dışa Aktar',
-	exportStl: '.STL Dışa Aktar',
-	exportPy: '.PY Dışa Aktar',
-	renderBlender: 'Blender Çekirdeği ile Oluştur',
+	exportObj: '.OBJ Aktar',
+	exportStl: '.STL Aktar',
+	exportPy: '.PY Aktar',
+	renderBlender: 'Blender Oluştur',
 	pythonScriptTitle: 'Python bpy Betiği',
 	overlayOrbit: 'Yörünge için Sürükle · Yakınlaştırma için Tekerlek · Kaydırma için Sağ Sürükle',
 	objectsLabel: 'Nesneler',
@@ -472,9 +472,9 @@ const TR: Record<StudioStringKey, string> = {
 	motionPromptTitle: 'İstemden Devinime',
 	motionPromptPlaceholder: 'Bir video tanımlayın, ör. HIZLI GELİŞTİR başlıklı dikey 6 sn tanıtım',
 	exportTitle: 'Dışa Aktar',
-	exportWebm: '.WebM Video Dışa Aktar',
-	exportJson: '.Motion JSON Dışa Aktar',
-	renderMp4: 'FFmpeg Çekirdeği ile .MP4 Oluştur',
+	exportWebm: '.WebM Aktar',
+	exportJson: '.JSON Aktar',
+	renderMp4: '.MP4 Oluştur',
 	layersTitle: 'Katmanlar',
 	keyframeTimeline: 'Anahtar Kare Zaman Çizelgesi',
 	compositionInspector: 'Bileşim Denetçisi',
@@ -646,16 +646,16 @@ const LAUNCHER_CSS = `
 *{box-sizing:border-box}
 html,body{margin:0;padding:0;background:#000000;color:#FFFFFF;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:13px}
 body{padding:14px 12px 18px}
-.brand{display:flex;align-items:center;gap:10px;padding-bottom:12px;border-bottom:1px solid #1F1F1F;margin-bottom:12px}
-.brand canvas{flex:none;display:block}
-.brand-title{font-size:14px;font-weight:800;letter-spacing:.4px;text-transform:uppercase}
+.brand{display:flex;align-items:center;gap:10px;padding-bottom:12px;border-bottom:1px solid #1F1F1F;margin-bottom:12px;min-width:0}
+.brand > div{min-width:0}
+.brand-title{font-size:14px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;overflow-wrap:anywhere}
 .brand-sub{font-size:11px;color:#9A9A9A;margin-top:2px;line-height:1.35}
 .cards{display:flex;flex-direction:column;gap:10px}
 .card{background:#0A0A0A;border:1px solid #1F1F1F;border-radius:8px;padding:12px;position:relative;overflow:hidden}
 .card:before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:#2A2A2A}
 .card.available:before{background:#FF0000}
-.card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
-.card-title{font-weight:700;font-size:13px;letter-spacing:.2px}
+.card-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 8px;margin-bottom:6px;min-width:0}
+.card-title{font-weight:700;font-size:13px;letter-spacing:.2px;min-width:0}
 .badge{font-size:10px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;padding:2px 6px;border-radius:3px;border:1px solid #2A2A2A;color:#E5E5E5;background:#111111;white-space:nowrap;display:inline-flex;align-items:center;gap:5px}
 .badge .dot{width:6px;height:6px;border-radius:50%;background:#FF0000;display:inline-block}
 .badge.ok .dot{background:#FFFFFF}
@@ -667,8 +667,9 @@ body{padding:14px 12px 18px}
 .open-btn.ghost{background:#0A0A0A;color:#FFFFFF}
 .open-btn.ghost:hover{background:#111111;border-color:#FFFFFF}
 .footer{margin-top:14px;display:flex;flex-direction:column;gap:8px}
-.zdr{font-size:10.5px;color:#8A8A8A;display:flex;align-items:center;gap:6px}
+.zdr{font-size:10.5px;color:#8A8A8A;display:flex;align-items:center;gap:6px;min-width:0}
 .zdr:before{content:"";width:5px;height:5px;background:#FF0000;border-radius:50%;display:inline-block;flex:none}
+.zdr span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .modal-hint{font-size:11px;color:#9A9A9A;text-align:center;margin-top:4px}
 `;
 
@@ -683,27 +684,6 @@ let runtimes = { godot: null, blender: null, ffmpeg: null, libreoffice: null };
 
 function T(key){ return I18N[key] || key; }
 function fmt(tpl){ var args = Array.prototype.slice.call(arguments, 1); return String(tpl).replace(/\{(\d+)\}/g, function(m, i){ return args[Number(i)] !== undefined ? String(args[Number(i)]) : ''; }); }
-
-function drawLogo(){
-  var canvas = document.getElementById('brandLogo');
-  if(!canvas) return;
-  var ctx = canvas.getContext('2d');
-  var grid = DATA.logoGrid;
-  var cols = 17, rows = grid.length;
-  var cell = Math.floor(Math.min(canvas.width / cols, canvas.height / rows));
-  var ox = Math.floor((canvas.width - cols * cell) / 2);
-  var oy = Math.floor((canvas.height - rows * cell) / 2);
-  ctx.clearRect(0,0,canvas.width,canvas.height);
-  for(var r = 0; r < rows; r++){
-    for(var c = 0; c < cols; c++){
-      var ch = grid[r][c];
-      if(ch === 'W'){ ctx.fillStyle = '#FFFFFF'; }
-      else if(ch === 'R'){ ctx.fillStyle = '#FF0000'; }
-      else { continue; }
-      ctx.fillRect(ox + c * cell, oy + r * cell, Math.max(1, cell - 1), Math.max(1, cell - 1));
-    }
-  }
-}
 
 function renderPills(){
   var eng = runtimes.godot;
@@ -743,7 +723,6 @@ document.querySelectorAll('[data-open]').forEach(function(btn){
 var detectBtn = document.getElementById('btnLauncherDetect');
 if(detectBtn){ detectBtn.addEventListener('click', function(){ post({ type: 'detectRuntimes' }); }); }
 
-drawLogo();
 renderPills();
 post({ type: 'ready' });
 })();
@@ -771,7 +750,6 @@ export function renderEnginesLauncherHtml(language: string): string {
 
 	const dataJson = jsonForScriptTag({
 		lang,
-		logoGrid: getOCodeLogoGrid(),
 		strings: S,
 	});
 
@@ -784,7 +762,6 @@ export function renderEnginesLauncherHtml(language: string): string {
 </head>
 <body>
 	<div class="brand">
-		<canvas id="brandLogo" width="44" height="34"></canvas>
 		<div>
 			<div class="brand-title">${htmlEscape(S.sidebarTitle)}</div>
 			<div class="brand-sub">${htmlEscape(S.sidebarSubtitle)}</div>
@@ -793,7 +770,7 @@ export function renderEnginesLauncherHtml(language: string): string {
 	<div class="cards">${cardHtml}</div>
 	<div class="footer">
 		<button class="open-btn ghost" id="btnLauncherDetect"><span>${htmlEscape(S.launcherDetect)}</span><span class="arrow">&#8635;</span></button>
-		<div class="zdr">${htmlEscape(S.launcherZdr)}</div>
+		<div class="zdr"><span title="${htmlEscape(S.launcherZdr)}">${htmlEscape(S.launcherZdr)}</span></div>
 	</div>
 	<script id="ocode-launcher-data" type="application/json">${dataJson}</script>
 	<script>${LAUNCHER_JS}</script>
@@ -816,19 +793,17 @@ button,input,select,textarea{font-family:inherit;font-size:12px;color:var(--text
 ::-webkit-scrollbar-thumb:hover{background:#555555}
 #app{display:flex;flex-direction:column;height:100vh}
 .topbar{display:flex;flex-direction:column;align-items:stretch;gap:0;padding:0;background:#0A0A0A;border-bottom:1px solid var(--border);flex:none}
-.topbar-row-1{display:flex;align-items:center;justify-content:space-between;gap:10px 14px;padding:7px 14px;border-bottom:1px solid var(--border);min-width:0;flex:none}
+.topbar-row-1{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;padding:6px 12px;border-bottom:1px solid var(--border);min-width:0;flex:none}
 .topbar-row-2{display:flex;align-items:center;padding:0 10px;background:#080808;min-width:0;flex:none}
-.brand{display:flex;align-items:center;gap:10px;flex:none;min-width:0}
-.brand canvas{display:block;flex:none}
-.brand-title{font-size:13px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;white-space:nowrap}
-.brand-sub{font-size:10px;color:var(--muted);margin-top:1px;white-space:nowrap}
+.brand{display:flex;align-items:center;gap:10px;flex:1 1 auto;min-width:0}
+.brand > div{min-width:0}
+.brand-title{font-size:13px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand-sub{font-size:10px;color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tabs{display:flex;align-items:center;gap:4px;flex:1;justify-content:flex-start;min-width:0;overflow-x:auto}
-.tab-btn{background:transparent;border:1px solid transparent;border-bottom:2px solid transparent;color:var(--muted);font-weight:700;font-size:12.5px;letter-spacing:.2px;padding:9px 14px;border-radius:5px 5px 0 0;cursor:pointer;white-space:nowrap;display:flex;align-items:center;gap:7px}
+.tab-btn{background:transparent;border:none;border-bottom:2px solid transparent;color:var(--muted);font-weight:700;font-size:12.5px;letter-spacing:.2px;padding:9px 14px;border-radius:5px 5px 0 0;cursor:pointer;white-space:nowrap}
 .tab-btn:hover{color:var(--text);background:#111111}
 .tab-btn.active{color:var(--text);border-bottom-color:var(--accent);background:#111111}
-.tab-btn .tab-glyph{width:8px;height:8px;display:inline-block;background:#2A2A2A;transform:rotate(45deg)}
-.tab-btn.active .tab-glyph{background:var(--accent)}
-.runtime-strip{display:flex;align-items:center;gap:5px;flex:none;margin-left:auto}
+.runtime-strip{display:flex;align-items:center;gap:5px;flex:0 1 auto;min-width:0;margin-left:auto}
 .runtime-pill{display:flex;align-items:center;gap:5px;background:#050505;border:1px solid var(--border);border-radius:20px;padding:3px 8px;font-size:10px;white-space:nowrap}
 .runtime-pill .pill-dot{width:6px;height:6px;border-radius:50%;background:var(--accent);display:inline-block;flex:none}
 .runtime-pill.available .pill-dot{background:#FFFFFF}
@@ -851,15 +826,17 @@ button,input,select,textarea{font-family:inherit;font-size:12px;color:var(--text
 main{flex:1;min-height:0;position:relative}
 .tab-panel{display:none;height:100%;min-height:0}
 .tab-panel.active{display:block}
-.engines-grid{display:grid;grid-template-columns:264px minmax(0,1fr) 316px;height:100%;min-height:0}
-@media (max-width:1280px){.engines-grid{grid-template-columns:260px minmax(0,1fr) 284px}}
-@media (max-width:1180px){.engines-grid{grid-template-columns:220px minmax(0,1fr) 272px}}
-.side-panel{background:#0A0A0A;border-right:1px solid var(--border);overflow-y:auto;display:flex;flex-direction:column;min-height:0}
+.engines-grid{display:grid;grid-template-columns:284px minmax(0,1fr) 316px;height:100%;min-height:0}
+@media (max-width:1280px){.engines-grid{grid-template-columns:284px minmax(0,1fr) 284px}}
+@media (max-width:1180px){.engines-grid{grid-template-columns:240px minmax(0,1fr) 284px}}
+.side-panel{background:#0A0A0A;border-right:1px solid var(--border);overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;min-height:0;padding-bottom:8px}
 .side-panel.right{border-right:none;border-left:1px solid var(--border)}
-.section{padding:12px 12px 10px;border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:8px}
-.section.grow{flex:1;min-height:0}
-.section-title{font-size:10.5px;font-weight:800;letter-spacing:1.1px;text-transform:uppercase;color:#BDBDBD;display:flex;align-items:center;justify-content:space-between;gap:8px}
-.count-chip{font-size:9.5px;font-weight:800;letter-spacing:.5px;padding:1px 6px;border-radius:3px;background:#111111;border:1px solid var(--border-2);color:#E5E5E5;text-transform:uppercase}
+.section{padding:12px 12px 10px;border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:8px;min-width:0}
+.section.grow{flex:1 0 auto;min-height:0}
+.section-title,.panel-head{font-size:10.5px;font-weight:800;letter-spacing:1.1px;text-transform:uppercase;color:#BDBDBD;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:nowrap;min-width:0}
+.panel-head{align-items:center;font-size:10px;letter-spacing:.8px}
+.panel-head .section-title-label{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.count-chip{font-size:9.5px;font-weight:800;letter-spacing:.5px;padding:1px 6px;border-radius:3px;background:#111111;border:1px solid var(--border-2);color:#E5E5E5;text-transform:uppercase;white-space:nowrap;flex-shrink:0}
 .count-chip.accent{border-color:var(--accent);color:var(--accent)}
 .input{width:100%;background:#050505;border:1px solid var(--border-2);border-radius:4px;padding:6px 8px;color:#FFFFFF;outline:none;font-size:12px}
 .input:focus{border-color:var(--accent)}
@@ -880,31 +857,42 @@ select.input{appearance:none;background-image:linear-gradient(45deg,transparent 
 .checkbox{accent-color:var(--accent);width:14px;height:14px;cursor:pointer}
 .btn-row{display:flex;gap:6px}
 .btn-row .btn{flex:1}
-.zdr-note{font-size:10px;color:#777777;padding:10px 12px;display:flex;align-items:center;gap:6px;margin-top:auto}
+.zdr-note{font-size:10px;color:#777777;padding:9px 12px;display:flex;align-items:center;gap:6px;margin-top:auto;flex:none;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .zdr-note:before{content:"";width:5px;height:5px;border-radius:50%;background:var(--accent);display:inline-block;flex:none}
+.zdr-note .zdr-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .center-column{display:flex;flex-direction:column;min-width:0;min-height:0;background:#000000}
 .viewport-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 10px;background:#0A0A0A;border-bottom:1px solid var(--border);flex:none;flex-wrap:wrap}
 .toolbar-group{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
 .hud-inline{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.hud-chip{font-size:10.5px;background:#050505;border:1px solid var(--border);border-radius:3px;padding:3px 7px;white-space:nowrap}
-.hud-chip .muted{color:var(--muted);margin-right:4px}
-.hud-chip b{color:#FFFFFF;font-weight:700}
+.hud-chip{font-size:10.5px;background:#050505;border:1px solid var(--border);border-radius:3px;padding:3px 7px;white-space:nowrap;display:inline-flex;align-items:center;gap:4px;max-width:100%;min-width:0}
+.hud-chip .muted{color:var(--muted);margin-right:0;flex:none}
+.hud-chip b{color:#FFFFFF;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hud-chip.title-chip{max-width:min(360px,100%)}
 .viewport-wrap{position:relative;flex:1;min-height:0;background:#000000;overflow:hidden;outline:none}
 .viewport-wrap canvas{display:block;width:100%;height:100%;background:#000000;object-fit:contain}
-.viewport-overlay{position:absolute;pointer-events:none;font-size:10.5px;color:#BDBDBD;background:rgba(0,0,0,.74);border:1px solid #1F1F1F;border-radius:4px;padding:4px 8px;z-index:3}
-.viewport-overlay.top-left{top:10px;left:10px}
-.viewport-overlay.bottom-left{bottom:10px;left:10px}
+.viewport-dock{display:flex;align-items:center;gap:8px;padding:5px 10px;background:#070707;border-bottom:1px solid var(--border);font-size:10.5px;color:#BDBDBD;flex:none;min-width:0}
+.viewport-dock .dock-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.viewport-status-bar{display:flex;align-items:center;gap:8px;padding:5px 10px;background:#070707;border-top:1px solid var(--border);font-size:10.5px;color:#BDBDBD;flex:none;min-width:0;overflow:hidden}
+.viewport-status-bar span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.viewport-status-bar + .action-bar{border-top:none}
 .flash-layer{position:absolute;inset:0;pointer-events:none;background:#FF0000;opacity:0;z-index:2}
-.action-bar{display:flex;align-items:center;gap:6px;padding:8px 10px;background:#0A0A0A;border-top:1px solid var(--border);border-bottom:1px solid var(--border);flex:none;flex-wrap:wrap}
+.action-bar{display:flex;align-items:center;gap:6px;padding:7px 10px;background:#0A0A0A;border-top:1px solid var(--border);border-bottom:1px solid var(--border);flex:none;flex-wrap:wrap;min-width:0}
+.action-bar .btn{padding:6px 10px;font-size:11.5px;letter-spacing:.1px}
+.action-bar.single-row{flex-wrap:nowrap}
+.action-bar.single-row .btn{min-width:0}
 .console-panel{flex:none;background:#050505;display:flex;flex-direction:column;max-height:134px}
 .console-head{display:flex;align-items:center;justify-content:space-between;padding:5px 10px;border-bottom:1px solid var(--border);background:#0A0A0A}
 .console-output{margin:0;padding:8px 10px;font-family:var(--mono);font-size:11px;line-height:1.5;color:#CFCFCF;overflow:auto;white-space:pre-wrap;word-break:break-word;min-height:42px;max-height:96px;flex:1}
-.tree-list,.object-list,.preset-list{display:flex;flex-direction:column;gap:2px;overflow-y:auto;min-height:0}
-.tree-row{display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:4px;cursor:pointer;font-size:11.5px;border:1px solid transparent}
+.tree-list,.object-list,.preset-list,.office-outline-list{display:flex;flex-direction:column;gap:3px;overflow-y:auto;overflow-x:hidden;min-height:0}
+#godotTree{min-height:150px}
+#blenderObjectList{min-height:110px}
+#motionLayerList{min-height:150px}
+#officeOutlineList{min-height:110px}
+.tree-row{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:4px;cursor:pointer;font-size:11.5px;border:1px solid transparent;min-width:0}
 .tree-row:hover{background:#111111}
 .tree-row.selected{background:#1A0000;border-color:var(--accent)}
-.tree-row .node-name{font-weight:600;color:#FFFFFF;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tree-row .node-type{font-size:9.5px;color:var(--muted);margin-left:auto;font-family:var(--mono);white-space:nowrap}
+.tree-row .tree-name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;color:#FFFFFF}
+.tree-row .tree-type{flex:0 0 auto;font-size:10px;opacity:.65;white-space:nowrap;font-family:var(--mono);color:var(--muted);margin-left:auto}
 .file-tabs{display:flex;flex-wrap:wrap;gap:3px}
 .file-tab{background:#050505;border:1px solid var(--border);border-radius:3px;padding:3px 6px;font-size:10px;color:#BDBDBD;cursor:pointer;font-family:var(--mono)}
 .file-tab:hover{color:#FFFFFF}
@@ -918,15 +906,19 @@ select.input{appearance:none;background-image:linear-gradient(45deg,transparent 
 .prim-btn{background:#050505;border:1px solid var(--border-2);border-radius:4px;color:#E5E5E5;padding:7px 6px;font-size:11.5px;font-weight:600;cursor:pointer;text-align:center}
 .prim-btn:hover{border-color:var(--accent);color:#FFFFFF;background:#120000}
 .prim-btn.wide{grid-column:1 / span 2;border-color:#3A1010;color:#FF5555}
-.object-row{display:flex;align-items:center;gap:6px;padding:5px 6px;border:1px solid transparent;border-radius:4px;cursor:pointer;font-size:11.5px}
+.object-row{display:flex;align-items:center;gap:8px;padding:5px 6px;border:1px solid transparent;border-radius:4px;cursor:pointer;font-size:11.5px;min-width:0}
 .object-row:hover{background:#111111}
 .object-row.selected{background:#1A0000;border-color:var(--accent)}
 .object-row .obj-dot{width:7px;height:7px;border-radius:1px;background:#FFFFFF;flex:none}
-.object-row .obj-name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
-.object-row .obj-kind{font-size:9px;color:var(--muted);font-family:var(--mono);text-transform:uppercase}
+.object-row .obj-info{display:flex;flex-direction:column;gap:1px;flex:1 1 auto;min-width:0}
+.object-row .obj-name{font-weight:600;color:#FFFFFF;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.object-row .obj-kind{font-size:9px;color:var(--muted);font-family:var(--mono);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.object-row .obj-actions{display:flex;align-items:center;gap:2px;flex:none}
 .object-row .mini-btn{background:transparent;border:1px solid transparent;color:#777777;cursor:pointer;font-size:10px;padding:1px 4px;border-radius:3px;flex:none}
 .object-row .mini-btn:hover{color:#FFFFFF;border-color:#2A2A2A;background:#111111}
 .object-row .mini-btn.danger:hover{color:#FF0000;border-color:#FF0000}
+.export-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.export-grid .btn{width:100%;padding:6px 4px;font-size:11px;letter-spacing:0;min-width:0}
 .preset-item{background:#050505;border:1px solid var(--border);border-radius:6px;padding:8px 9px;cursor:pointer;display:flex;flex-direction:column;gap:3px}
 .preset-item:hover{border-color:#555555}
 .preset-item.active{border-color:var(--accent);background:#120000}
@@ -950,23 +942,25 @@ select.input{appearance:none;background-image:linear-gradient(45deg,transparent 
 .transport-bar{display:flex;align-items:center;gap:10px;padding:7px 10px;background:#0A0A0A;border-top:1px solid var(--border);flex:none}
 .scrub{flex:1;min-width:80px}
 .timeline-wrap{display:flex;height:216px;flex:none;background:#070707;border-top:1px solid var(--border)}
-.timeline-headers{width:188px;flex:none;border-right:1px solid var(--border);display:flex;flex-direction:column;background:#0A0A0A;overflow:hidden}
-.timeline-header-title{height:24px;display:flex;align-items:center;padding:0 9px;font-size:9.5px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:#BDBDBD;border-bottom:1px solid var(--border);flex:none}
+.timeline-headers{width:200px;flex:none;border-right:1px solid var(--border);display:flex;flex-direction:column;background:#0A0A0A;overflow:hidden}
+.timeline-header-title{height:26px;display:flex;align-items:center;padding:0 9px;font-size:9px;font-weight:800;letter-spacing:.7px;text-transform:uppercase;color:#BDBDBD;border-bottom:1px solid var(--border);flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .timeline-names{flex:1;overflow-y:auto;overflow-x:hidden}
-.timeline-name-row{height:26px;display:flex;align-items:center;gap:6px;padding:0 9px;border-bottom:1px solid #111111;font-size:11px;color:#CFCFCF;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.timeline-name-row{height:26px;display:flex;align-items:center;gap:6px;padding:0 9px;border-bottom:1px solid #111111;font-size:11px;color:#CFCFCF;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .timeline-name-row:hover{background:#111111}
 .timeline-name-row.selected{background:#1A0000;color:#FFFFFF;border-left:2px solid var(--accent)}
 .timeline-tracks{flex:1;min-width:0;position:relative;display:flex;flex-direction:column;overflow:hidden}
-.timeline-ruler{height:24px;position:relative;border-bottom:1px solid var(--border);background:#0A0A0A;flex:none;cursor:pointer}
-.ruler-tick{position:absolute;top:0;bottom:0;border-left:1px solid #1F1F1F;font-size:8.5px;color:#777777;padding-left:3px;line-height:24px;font-family:var(--mono);pointer-events:none}
+.timeline-ruler{height:26px;position:relative;border-bottom:1px solid var(--border);background:#0A0A0A;flex:none;cursor:pointer}
+.ruler-tick{position:absolute;top:10px;height:15px;border-left:1px solid #1F1F1F;font-size:8.5px;color:#777777;padding-left:3px;line-height:15px;font-family:var(--mono);pointer-events:none;white-space:nowrap;z-index:6}
+.ruler-tick.first{left:5px;border-left:none;padding-left:0}
+.ruler-tick.last{left:auto;right:6px;border-left:none;padding-left:0}
 .timeline-rows{flex:1;position:relative;overflow-y:auto;overflow-x:hidden}
 .timeline-row{height:26px;position:relative;border-bottom:1px solid #111111}
 .timeline-bar{position:absolute;top:6px;height:14px;background:#161616;border:1px solid #2A2A2A;border-radius:3px;cursor:pointer;overflow:hidden}
 .timeline-bar.selected{background:#2A0000;border-color:var(--accent)}
 .timeline-keyframe{position:absolute;top:8px;width:8px;height:8px;background:#FFFFFF;transform:rotate(45deg);border:1px solid #000000;pointer-events:none;z-index:2}
 .timeline-keyframe.selected{background:#FF0000}
-.timeline-playhead{position:absolute;top:0;bottom:0;width:2px;background:#FF0000;left:0;pointer-events:none;z-index:5}
-.playhead-handle{position:absolute;top:0;left:-4px;width:10px;height:10px;background:#FF0000;clip-path:polygon(0 0,100% 0,50% 100%)}
+.timeline-playhead{position:absolute;top:0;bottom:0;width:2px;background:#FF0000;left:0;pointer-events:none;z-index:4}
+.playhead-handle{position:absolute;top:0;left:-3px;width:6px;height:8px;background:#FF0000;clip-path:polygon(0 0,100% 0,50% 100%)}
 .keyframe-list{display:flex;flex-direction:column;gap:5px;max-height:220px;overflow-y:auto}
 .kf-track{border:1px solid var(--border);border-radius:4px;background:#050505;padding:5px 6px;display:flex;flex-direction:column;gap:4px}
 .kf-track-title{font-size:9.5px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:#BDBDBD;display:flex;justify-content:space-between}
@@ -977,17 +971,17 @@ select.input{appearance:none;background-image:linear-gradient(45deg,transparent 
 .kf-chip .kf-remove:hover{color:#FF0000}
 .keyframe-add{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:4px}
 .keyframe-add .btn{grid-column:1 / span 2}
-.office-mode-switch{display:grid;grid-template-columns:0.9fr 1.45fr 0.9fr;gap:4px;background:#050505;border:1px solid var(--border);border-radius:6px;padding:3px}
-.office-mode-btn{background:transparent;border:1px solid transparent;border-radius:4px;color:#BDBDBD;font-size:11px;font-weight:700;letter-spacing:.2px;padding:6px 4px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.office-mode-switch{display:flex;align-items:stretch;gap:4px;background:#050505;border:1px solid var(--border);border-radius:6px;padding:3px;min-width:0}
+.office-mode-btn{flex:1 1 auto;min-width:0;background:transparent;border:1px solid transparent;border-radius:4px;color:#BDBDBD;font-size:11px;font-weight:700;letter-spacing:.2px;padding:6px 6px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .office-mode-btn:hover{color:#FFFFFF;background:#111111}
 .office-mode-btn.active{background:var(--accent);border-color:var(--accent);color:#000000}
-@media (max-width:1180px){.office-mode-btn{font-size:10px;padding:6px 2px}}
+@media (max-width:1180px){.office-mode-btn{font-size:10px;padding:6px 4px}}
 .office-template-list{display:flex;flex-direction:column;gap:4px}
 .office-template-btn{background:#050505;border:1px solid var(--border);border-radius:5px;color:#E5E5E5;font-size:11.5px;font-weight:700;letter-spacing:.2px;padding:7px 9px;cursor:pointer;text-align:left;display:flex;align-items:center;justify-content:space-between;gap:6px}
 .office-template-btn:hover{border-color:var(--accent);background:#120000;color:#FFFFFF}
 .office-template-btn:after{content:"\\25B8";color:var(--accent);font-size:10px}
-.office-outline-list{display:flex;flex-direction:column;gap:3px;overflow-y:auto;min-height:0}
-.office-outline-row{display:flex;align-items:center;gap:6px;padding:5px 7px;border:1px solid transparent;border-radius:4px;cursor:pointer;font-size:11.5px;color:#E5E5E5}
+.office-outline-list{display:flex;flex-direction:column;gap:3px;overflow-y:auto;overflow-x:hidden;min-height:0}
+.office-outline-row{display:flex;align-items:center;gap:6px;padding:5px 7px;border:1px solid transparent;border-radius:4px;cursor:pointer;font-size:11.5px;color:#E5E5E5;min-width:0}
 .office-outline-row:hover{background:#111111}
 .office-outline-row.selected{background:#1A0000;border-color:var(--accent);color:#FFFFFF}
 .office-outline-row .oo-index{font-family:var(--mono);font-size:10px;color:var(--accent);font-weight:800;flex:none;min-width:16px}
@@ -998,15 +992,16 @@ select.input{appearance:none;background-image:linear-gradient(45deg,transparent 
 .office-outline-row.slide-row .oo-thumb-bar{position:absolute;left:4px;top:4px;width:12px;height:2px;background:var(--accent)}
 .office-outline-row.slide-row .oo-thumb-title{position:absolute;left:4px;top:9px;right:4px;font-size:6px;line-height:1.1;color:#FFFFFF;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}
 .office-center{background:#000000}
-.office-stage{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;background:#000000;padding:12px 14px}
+.office-stage{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;background:#000000;padding:12px 14px 20px}
 .office-writer-view,.office-calc-view,.office-impress-view{display:none;flex:1;min-height:0;width:100%}
 .office-writer-view.active,.office-calc-view.active,.office-impress-view.active{display:flex;flex-direction:column}
-.office-paper{background:#0A0A0A;border:1px solid var(--border);border-radius:8px;padding:24px 28px 28px;max-width:860px;width:100%;margin:0 auto;box-shadow:0 14px 40px rgba(0,0,0,.55);min-height:100%}
+.office-paper,.office-doc-preview{background:#0A0A0A;border:1px solid var(--border);border-radius:8px;padding:24px 28px 32px;max-width:860px;width:100%;margin:0 auto;box-shadow:0 14px 40px rgba(0,0,0,.55);min-height:100%}
+.office-doc-preview{padding-bottom:24px}
 .office-paper-accent{width:44px;height:4px;background:var(--accent);margin-bottom:14px}
 .office-doc-h1{font-size:25px;line-height:1.18;margin:0 0 6px;color:#FFFFFF;font-weight:800;letter-spacing:-.2px}
 .office-doc-subtitle{font-size:13.5px;color:#A3A3A3;margin:0 0 8px;line-height:1.4}
 .office-doc-meta{font-size:10.5px;color:#777777;font-family:var(--mono);letter-spacing:.2px;padding-bottom:16px;border-bottom:1px solid var(--border);margin-bottom:16px}
-.office-doc-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:8px;margin-bottom:18px}
+.office-doc-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(122px,1fr));gap:8px;margin-bottom:18px}
 .office-doc-metric{background:#111111;border:1px solid var(--border-2);border-radius:6px;padding:9px 11px}
 .office-doc-metric .m-label{font-size:9px;font-weight:800;letter-spacing:.9px;text-transform:uppercase;color:#A3A3A3;margin-bottom:4px}
 .office-doc-metric .m-value{font-size:16px;font-weight:800;color:#FFFFFF}
@@ -1029,20 +1024,20 @@ select.input{appearance:none;background-image:linear-gradient(45deg,transparent 
 .office-sheet th{background:#111111;color:#A3A3A3;font-size:9.5px;font-weight:800;letter-spacing:.7px;text-transform:uppercase;padding:5px 6px;border:1px solid #1F1F1F;width:34px;text-align:center;position:sticky;top:0;z-index:2}
 .office-sheet th.corner{background:#0A0A0A}
 .office-sheet td{border:1px solid #1F1F1F;padding:0;height:28px}
-.office-cell{padding:4px 6px;font-size:12px;color:#E5E5E5;font-family:var(--mono);cursor:cell;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px}
+.office-cell{padding:4px 5px;font-size:12px;color:#E5E5E5;font-family:var(--mono);cursor:cell;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px}
 .office-cell:hover{background:#111111}
 .office-cell.header{background:#111111;color:#FFFFFF;font-weight:800;font-family:inherit;font-size:11px;letter-spacing:.2px}
-.office-cell.row-label{color:#FFFFFF;font-weight:600;font-family:inherit;font-size:10.5px}
+.office-cell.row-label{color:#FFFFFF;font-weight:600;font-family:inherit;font-size:10px}
 .office-cell.formula{color:#FFFFFF}
 .office-cell.selected{outline:2px solid var(--accent);outline-offset:-2px;background:#1A0000;position:relative;z-index:1}
 .office-cell.bold{background:#1A0000;color:#FFFFFF;font-weight:800;border-top:1px solid var(--accent);border-bottom:1px solid var(--accent)}
 .office-cell.bold.selected{background:#2A0000}
 .office-cell.error{color:#FF5555;font-weight:700}
 .office-cell .cell-num{display:block;text-align:right}
-.office-kpi-strip{display:flex;gap:8px;padding:10px 0 0;flex:none;flex-wrap:wrap}
-.office-kpi{background:#0A0A0A;border:1px solid var(--border);border-radius:6px;padding:8px 12px;min-width:130px;flex:1 1 130px}
+.office-kpi-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:10px 0 0;flex:none}
+.office-kpi{background:#0A0A0A;border:1px solid var(--border);border-radius:6px;padding:8px;min-width:0}
 .office-kpi.accent{border-color:var(--accent);background:#120000}
-.office-kpi .k-label{font-size:9px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:#A3A3A3;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.office-kpi .k-label{font-size:9px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:#A3A3A3;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .office-kpi .k-value{font-size:16px;font-weight:800;color:#FFFFFF;font-family:var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .office-kpi.accent .k-value{color:var(--accent)}
 .office-impress-view{align-items:center;justify-content:center}
@@ -1080,6 +1075,14 @@ select.input{appearance:none;background-image:linear-gradient(45deg,transparent 
 .office-mono{font-family:var(--mono)}
 #officeInspectorWriter,#officeInspectorCalc,#officeInspectorImpress{flex-direction:column;gap:7px}
 .office-sheet-input{width:100%;border:none;background:transparent;color:inherit;font:inherit;outline:none;padding:0}
+@media (max-height:760px){
+#panel-godot .side-panel:not(.right) .section,#panel-motion .side-panel:not(.right) .section,#panel-libreoffice .side-panel:not(.right) .section{padding:10px 12px 8px;gap:6px}
+#panel-godot .side-panel:not(.right) .section.grow,#panel-motion .side-panel:not(.right) .section.grow,#panel-libreoffice .side-panel:not(.right) .section.grow{flex:1 1 0;min-height:120px}
+#panel-godot .side-panel:not(.right) .section.grow>.tree-list,#panel-motion .side-panel:not(.right) .section.grow>.object-list,#panel-libreoffice .side-panel:not(.right) .section.grow>.office-outline-list{flex:1 1 0;min-height:0}
+#motionLayerList{min-height:96px}
+#motionPrompt{min-height:44px;height:52px}
+#panel-motion .preset-item{padding:5px 8px}
+}
 `;
 
 //#endregion
@@ -1092,7 +1095,6 @@ function buildStudioMarkup(S: Record<StudioStringKey, string>): string {
 	<header class="topbar">
 		<div class="topbar-row-1">
 			<div class="brand">
-				<canvas id="brandLogo" width="44" height="34"></canvas>
 				<div>
 					<div class="brand-title">${e(S.appTitle)}</div>
 					<div class="brand-sub">${e(S.appSubtitle)}</div>
@@ -1108,10 +1110,10 @@ function buildStudioMarkup(S: Record<StudioStringKey, string>): string {
 		</div>
 		<div class="topbar-row-2">
 			<nav class="tabs" role="tablist">
-				<button class="tab-btn active" data-tab="godot" role="tab"><span class="tab-glyph"></span>${e(S.tabGodot)}</button>
-				<button class="tab-btn" data-tab="blender" role="tab"><span class="tab-glyph"></span>${e(S.tabBlender)}</button>
-				<button class="tab-btn" data-tab="motion" role="tab"><span class="tab-glyph"></span>${e(S.tabMotion)}</button>
-				<button class="tab-btn" data-tab="libreoffice" role="tab"><span class="tab-glyph"></span>${e(S.tabLibreoffice)}</button>
+				<button class="tab-btn active" data-tab="godot" role="tab">${e(S.tabGodot)}</button>
+				<button class="tab-btn" data-tab="blender" role="tab">${e(S.tabBlender)}</button>
+				<button class="tab-btn" data-tab="motion" role="tab">${e(S.tabMotion)}</button>
+				<button class="tab-btn" data-tab="libreoffice" role="tab">${e(S.tabLibreoffice)}</button>
 			</nav>
 		</div>
 	</header>
@@ -1140,7 +1142,7 @@ function buildStudioMarkup(S: Record<StudioStringKey, string>): string {
 						<div class="section-title">${e(S.sceneTree)} <span class="count-chip accent" id="godotNodeCount">0</span></div>
 						<div id="godotTree" class="tree-list"></div>
 					</div>
-					<div class="zdr-note">${e(S.zdrNote)}</div>
+					<div class="zdr-note"><span class="zdr-text" title="${e(S.zdrNote)}">${e(S.zdrNote)}</span></div>
 				</aside>
 				<div class="center-column">
 					<div class="viewport-toolbar">
@@ -1155,12 +1157,12 @@ function buildStudioMarkup(S: Record<StudioStringKey, string>): string {
 							<span class="hud-chip"><span class="muted">${e(S.state)}</span><b id="godotRunState">${e(S.statePaused)}</b></span>
 						</div>
 					</div>
+					<div class="viewport-dock"><span class="dock-text" id="godotOverlayHint">${e(S.overlayGame)}</span></div>
 					<div class="viewport-wrap" id="godotViewportWrap" tabindex="0">
 						<canvas id="godotCanvas" width="960" height="540"></canvas>
-						<div class="viewport-overlay top-left" id="godotOverlayHint">${e(S.overlayGame)}</div>
-						<div class="viewport-overlay bottom-left" id="godotControlsHint">${e(S.controls2d)}</div>
 						<div class="flash-layer" id="godotFlash"></div>
 					</div>
+					<div class="viewport-status-bar"><span id="godotControlsHint">${e(S.controls2d)}</span></div>
 					<div class="action-bar">
 						<button id="btnGodotWrite" class="btn btn-primary">${e(S.writeProject)}</button>
 						<button id="btnGodotHeadless" class="btn btn-secondary">${e(S.runHeadless)}</button>
@@ -1226,7 +1228,7 @@ function buildStudioMarkup(S: Record<StudioStringKey, string>): string {
 						<div class="section-title">${e(S.sceneObjects)} <span class="count-chip accent" id="blenderObjectCount">0</span></div>
 						<div id="blenderObjectList" class="object-list"></div>
 					</div>
-					<div class="zdr-note">${e(S.zdrNote)}</div>
+					<div class="zdr-note"><span class="zdr-text" title="${e(S.zdrNote)}">${e(S.zdrNote)}</span></div>
 				</aside>
 				<div class="center-column">
 					<div class="viewport-toolbar">
@@ -1243,12 +1245,12 @@ function buildStudioMarkup(S: Record<StudioStringKey, string>): string {
 							<span class="hud-chip"><span class="muted">${e(S.facesLabel)}</span><b id="blenderStatFaces">0</b></span>
 						</div>
 					</div>
+					<div class="viewport-dock"><span class="dock-text">${e(S.overlayOrbit)}</span></div>
 					<div class="viewport-wrap" id="blenderViewportWrap">
 						<canvas id="blenderCanvas"></canvas>
-						<div class="viewport-overlay top-left">${e(S.overlayOrbit)}</div>
-						<div class="viewport-overlay bottom-left" id="blenderSelectedOverlay">${e(S.selectedLabel)}: ${e(S.logoCloud)}</div>
 					</div>
-					<div class="action-bar">
+					<div class="viewport-status-bar"><span id="blenderSelectedOverlay">${e(S.selectedLabel)}: ${e(S.logoCloud)}</span></div>
+					<div class="action-bar single-row">
 						<button id="btnBlenderExportObj" class="btn btn-secondary">${e(S.exportObj)}</button>
 						<button id="btnBlenderExportStl" class="btn btn-secondary">${e(S.exportStl)}</button>
 						<button id="btnBlenderExportPy" class="btn btn-secondary">${e(S.exportPy)}</button>
@@ -1262,7 +1264,7 @@ function buildStudioMarkup(S: Record<StudioStringKey, string>): string {
 				</div>
 				<aside class="side-panel right">
 					<div class="section">
-						<div class="section-title">${e(S.transformMaterial)} <span class="count-chip accent" id="blenderSelectedKind">-</span></div>
+						<div class="section-title panel-head"><span class="section-title-label">${e(S.transformMaterial)}</span> <span class="count-chip accent" id="blenderSelectedKind">-</span></div>
 						<div id="blenderInspectorEmpty" class="empty-hint">${e(S.selectObjectHint)}</div>
 						<div id="blenderInspector" style="display:none">
 							<div class="field-row"><span class="field-label">${e(S.nodeName)}</span><input id="blenderObjName" class="input input-sm" readonly /></div>
@@ -1302,16 +1304,18 @@ function buildStudioMarkup(S: Record<StudioStringKey, string>): string {
 					</div>
 					<div class="section">
 						<div class="section-title">${e(S.exportTitle)}</div>
-						<button id="btnMotionExportWebm" class="btn btn-primary" style="width:100%">${e(S.exportWebm)}</button>
-						<button id="btnMotionExportJson" class="btn btn-secondary" style="width:100%">${e(S.exportJson)}</button>
-						<button id="btnMotionRenderMp4" class="btn btn-secondary" style="width:100%">${e(S.renderMp4)}</button>
-						<button id="btnMotionInstallFfmpeg" class="btn btn-secondary" style="width:100%">${e(S.installFfmpeg)}</button>
+						<div class="export-grid">
+							<button id="btnMotionExportWebm" class="btn btn-primary">${e(S.exportWebm)}</button>
+							<button id="btnMotionExportJson" class="btn btn-secondary">${e(S.exportJson)}</button>
+							<button id="btnMotionRenderMp4" class="btn btn-secondary">${e(S.renderMp4)}</button>
+							<button id="btnMotionInstallFfmpeg" class="btn btn-secondary">${e(S.installFfmpeg)}</button>
+						</div>
 					</div>
 					<div class="section grow">
 						<div class="section-title">${e(S.layersTitle)} <span class="count-chip accent" id="motionLayerCount">0</span></div>
 						<div id="motionLayerList" class="object-list"></div>
 					</div>
-					<div class="zdr-note">${e(S.zdrNote)}</div>
+					<div class="zdr-note"><span class="zdr-text" title="${e(S.zdrNote)}">${e(S.zdrNote)}</span></div>
 				</aside>
 				<div class="center-column motion-center">
 					<div class="viewport-toolbar">
@@ -1434,19 +1438,19 @@ function buildStudioMarkup(S: Record<StudioStringKey, string>): string {
 						<div class="section-title"><span id="officeOutlineTitle">${e(S.officeOutlineTitle)}</span> <span class="count-chip accent" id="officeOutlineCount">0</span></div>
 						<div id="officeOutlineList" class="office-outline-list"></div>
 					</div>
-					<div class="zdr-note">${e(S.zdrNote)}</div>
+					<div class="zdr-note"><span class="zdr-text" title="${e(S.zdrNote)}">${e(S.zdrNote)}</span></div>
 				</aside>
 				<div class="center-column office-center">
 					<div class="viewport-toolbar">
 						<div class="toolbar-group">
 							<span class="hud-chip"><span class="muted">${e(S.officeModeLabel)}</span><b id="officeModeBadge">${e(S.officeModeWriter)}</b></span>
-							<span class="hud-chip"><span class="muted">${e(S.officeDocTitle)}</span><b id="officeTitleBadge">-</b></span>
+							<span class="hud-chip title-chip"><span class="muted">${e(S.officeDocTitle)}</span><b id="officeTitleBadge">-</b></span>
 						</div>
 						<div class="hud-inline" id="officeStats"></div>
 					</div>
 					<div class="office-stage" id="officeStage">
 						<div class="office-writer-view active" id="officeWriterView">
-							<div class="office-paper" id="officeWriterPaper"></div>
+							<div class="office-paper office-doc-preview" id="officeWriterPaper"></div>
 						</div>
 						<div class="office-calc-view" id="officeCalcView">
 							<div class="office-fx-bar">
@@ -1950,9 +1954,9 @@ function renderGodotTree(){
   entries.forEach(function(entry){
     var row = document.createElement('div');
     row.className = 'tree-row' + (entry.node === godotState.selectedNode ? ' selected' : '');
-    row.style.paddingLeft = (6 + entry.depth * 13) + 'px';
-    var name = document.createElement('span'); name.className = 'node-name'; name.textContent = entry.node.name;
-    var type = document.createElement('span'); type.className = 'node-type'; type.textContent = entry.node.type;
+    row.style.paddingLeft = (6 + entry.depth * 10) + 'px';
+    var name = document.createElement('span'); name.className = 'tree-name'; name.textContent = entry.node.name;
+    var type = document.createElement('span'); type.className = 'tree-type'; type.textContent = entry.node.type;
     row.appendChild(name); row.appendChild(type);
     row.addEventListener('click', function(){ selectGodotNode(entry.node, entry.path); });
     container.appendChild(row);
@@ -2560,12 +2564,17 @@ function renderBlenderObjectList(){
     var dot = document.createElement('span');
     dot.className = 'obj-dot';
     dot.style.background = blenderMaterialFor(obj).baseColor || '#FFFFFF';
+    var info = document.createElement('span');
+    info.className = 'obj-info';
     var name = document.createElement('span');
     name.className = 'obj-name';
     name.textContent = obj.name;
     var kind = document.createElement('span');
     kind.className = 'obj-kind';
     kind.textContent = obj.kind;
+    info.appendChild(name); info.appendChild(kind);
+    var actions = document.createElement('span');
+    actions.className = 'obj-actions';
     var vis = document.createElement('button');
     vis.className = 'mini-btn';
     vis.title = obj.visible === false ? 'Show' : 'Hide';
@@ -2585,7 +2594,8 @@ function renderBlenderObjectList(){
       ev.stopPropagation();
       deleteBlenderObject(obj.id);
     });
-    row.appendChild(dot); row.appendChild(name); row.appendChild(kind); row.appendChild(vis); row.appendChild(del);
+    actions.appendChild(vis); actions.appendChild(del);
+    row.appendChild(dot); row.appendChild(info); row.appendChild(actions);
     row.addEventListener('click', function(){ selectBlenderObject(obj.id); });
     list.appendChild(row);
   });
@@ -3373,13 +3383,16 @@ function renderMotionLayerList(){
     var dot = document.createElement('span');
     dot.className = 'obj-dot';
     dot.style.background = layer.type === 'ocode-logo' ? '#FF0000' : (layer.type === 'progress-bar' || layer.type === 'shape' ? '#FF0000' : '#FFFFFF');
+    var info = document.createElement('span');
+    info.className = 'obj-info';
     var name = document.createElement('span');
     name.className = 'obj-name';
     name.textContent = layer.name || layer.id;
     var kind = document.createElement('span');
     kind.className = 'obj-kind';
     kind.textContent = layer.type;
-    row.appendChild(dot); row.appendChild(name); row.appendChild(kind);
+    info.appendChild(name); info.appendChild(kind);
+    row.appendChild(dot); row.appendChild(info);
     row.addEventListener('click', function(){ selectMotionLayer(layer.id); });
     list.appendChild(row);
   });
@@ -3413,6 +3426,19 @@ function updateMotionTransportButtons(){
   var tPlay = $('btnMotionTransportPlay'); if(tPlay) tPlay.textContent = playing ? '\u275A\u275A' : '\u25B6';
   var loopBtn = $('btnMotionLoop'); if(loopBtn) loopBtn.classList.toggle('active-toggle', motionState.loop);
 }
+function motionRulerTicks(total){
+  var nice = [5, 10, 15, 20, 30, 60, 120, 300, 600, 900];
+  var step = nice[nice.length - 1];
+  for(var i = 0; i < nice.length; i++){
+    if(Math.ceil(total / nice[i]) <= 6){ step = nice[i]; break; }
+  }
+  var ticks = [0];
+  for(var t = step; t < total; t += step){
+    if((total - t) / Math.max(1, total) >= 0.12){ ticks.push(t); }
+  }
+  if(total > 0) ticks.push(total);
+  return ticks;
+}
 function renderMotionTimeline(){
   var comp = motionState.comp; if(!comp) return;
   var total = Math.max(1, comp.durationFrames);
@@ -3421,21 +3447,16 @@ function renderMotionTimeline(){
   var rowsEl = $('motionTimelineRows');
   var rulerEl = $('motionTimelineRuler');
   namesEl.innerHTML = ''; rowsEl.innerHTML = ''; rulerEl.innerHTML = '';
-  var step = Math.max(1, Math.ceil(total / 8 / 5) * 5);
-  for(var t = 0; t <= total; t += step){
+  var ticks = motionRulerTicks(total);
+  ticks.forEach(function(t, idx){
     var tick = document.createElement('div');
-    tick.className = 'ruler-tick';
-    tick.style.left = ((t / total) * 100).toFixed(3) + '%';
+    var isFirst = idx === 0;
+    var isLast = idx === ticks.length - 1;
+    tick.className = 'ruler-tick' + (isFirst ? ' first' : '') + (isLast ? ' last' : '');
+    if(!isFirst && !isLast){ tick.style.left = ((t / total) * 100).toFixed(3) + '%'; }
     tick.textContent = t + 'f';
     rulerEl.appendChild(tick);
-  }
-  if(total % step !== 0 && total > 0){
-    var lastTick = document.createElement('div');
-    lastTick.className = 'ruler-tick';
-    lastTick.style.left = 'auto'; lastTick.style.right = '2px';
-    lastTick.textContent = total + 'f';
-    rulerEl.appendChild(lastTick);
-  }
+  });
   layers.forEach(function(layer){
     var nameRow = document.createElement('div');
     nameRow.className = 'timeline-name-row' + (layer.id === motionState.selectedLayerId ? ' selected' : '');
@@ -4395,7 +4416,7 @@ function refreshOfficeUI(){
   var titleBadge = $('officeTitleBadge');
   if(titleBadge){
     var titleText = officeCurrentTitle();
-    titleBadge.textContent = titleText.length > 34 ? titleText.slice(0, 31) + '...' : titleText;
+    titleBadge.textContent = titleText;
   }
   var wView = $('officeWriterView'); if(wView) wView.classList.toggle('active', mode === 'writer');
   var cView = $('officeCalcView'); if(cView) cView.classList.toggle('active', mode === 'calc');
@@ -4528,7 +4549,7 @@ function applyOfficeWriterMeta(){
   renderOfficeStats();
   renderOfficeOutline();
   var titleBadge = $('officeTitleBadge');
-  if(titleBadge){ var tt = officeCurrentTitle(); titleBadge.textContent = tt.length > 34 ? tt.slice(0, 31) + '...' : tt; }
+  if(titleBadge){ var tt = officeCurrentTitle(); titleBadge.textContent = tt; }
 }
 function applyOfficeWriterSection(){
   var doc = officeState.writer;
@@ -4641,14 +4662,12 @@ function renderOfficeCalcKpis(sheet, evalData){
     var rowLabel = evalData.evaluated['A' + firstBoldRow] ? evalData.evaluated['A' + firstBoldRow].display : ('Row ' + firstBoldRow);
     for(var c = 1; c < 6; c++){
       var rref = officeColLetters(c) + firstBoldRow;
-      if(evalData.evaluated[rref]){
+      if(evalData.evaluated[rref] && cards.length < 4){
         var header = (sheet.columns || [])[c] || officeColLetters(c);
         cards.push({ label: rowLabel + ' \u00b7 ' + header, value: evalData.evaluated[rref].display, accent: c === 1 });
       }
     }
   }
-  cards.push({ label: T('officeFormulaCount'), value: String(evalData.formulaCount), accent: false });
-  if(evalData.errorCount > 0) cards.push({ label: T('officeErrorCount'), value: String(evalData.errorCount), accent: true });
   el.innerHTML = cards.map(function(card){
     return '<div class="office-kpi' + (card.accent ? ' accent' : '') + '"><div class="k-label">' + escapeHtml(card.label) + '</div><div class="k-value">' + escapeHtml(card.value) + '</div></div>';
   }).join('');
@@ -4839,7 +4858,7 @@ function applyOfficeSlideEdit(){
   renderOfficeOutline();
   renderOfficeStats();
   var titleBadge = $('officeTitleBadge');
-  if(titleBadge){ var tt = officeCurrentTitle(); titleBadge.textContent = tt.length > 34 ? tt.slice(0, 31) + '...' : tt; }
+  if(titleBadge){ var tt = officeCurrentTitle(); titleBadge.textContent = tt; }
 }
 function stepOfficeSlide(delta){
   var slides = (officeState.presentation && officeState.presentation.slides) || [];
@@ -5590,25 +5609,6 @@ function bindStudioEvents(){
     }
   });
 }
-function drawBrandLogo(){
-  var canvas = $('brandLogo'); if(!canvas) return;
-  var ctx = canvas.getContext('2d');
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  var grid = DATA.logoGrid || [];
-  var rows = grid.length; var cols = rows ? grid[0].length : 0;
-  var cell = Math.min(Math.floor(canvas.width / Math.max(1, cols)), Math.floor(canvas.height / Math.max(1, rows)));
-  var ox = Math.floor((canvas.width - cols * cell) / 2);
-  var oy = Math.floor((canvas.height - rows * cell) / 2);
-  for(var r = 0; r < rows; r++){
-    for(var c = 0; c < cols; c++){
-      var ch = grid[r].charAt(c);
-      if(ch === 'W'){ ctx.fillStyle = '#FFFFFF'; }
-      else if(ch === 'R'){ ctx.fillStyle = '#FF0000'; }
-      else { continue; }
-      ctx.fillRect(ox + c * cell, oy + r * cell, Math.max(1, cell - 1), Math.max(1, cell - 1));
-    }
-  }
-}
 function mainLoop(now){
   if(activeTab === 'godot'){
     if(godotState.playing){
@@ -5625,7 +5625,6 @@ function mainLoop(now){
   window.requestAnimationFrame(mainLoop);
 }
 function initStudio(){
-  drawBrandLogo();
   bindStudioEvents();
   loadGodotBundle(DATA.godot);
   var py = $('blenderPython'); if(py) py.textContent = blenderState.pythonScript;
